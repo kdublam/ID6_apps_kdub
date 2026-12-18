@@ -11,6 +11,8 @@ import unittest
 
 from test_transport import exact, frame
 
+from udp_test_socket import telemetry_socket
+
 BUILD = Path(__file__).resolve().parents[1] / "build"
 BUSY = "Diagnostics busy. Wait a moment and try again.\n"
 
@@ -80,7 +82,7 @@ class ControlsMostTest(unittest.TestCase):
 
     def test_bootmod3_blocks_unknown_rom(self):
         r = self.disconnected("bootmod3", ["--map", "2"], "bm3-unknown")
-        self.assertEqual(r.stdout.strip(), "Bootmod3 CustomROM could not be verified.")
+        self.assertEqual(r.stdout.strip(), "This Bootmod3 CustomROM is outside the supported profile list.")
 
     def test_bootmod3_burbles_requires_hsfz(self):
         r = self.disconnected("bootmod3", ["--burbles", "2"])
@@ -103,7 +105,7 @@ class ControlsMostTest(unittest.TestCase):
 class MhdMostTest(unittest.TestCase):
     def test_mhd_most_confirmed(self):
         r = run("mhd-maps", ["--transport", "most", "--map", "2"], "up")
-        self.assertEqual(r.stdout, "Confirmed: Map 2\n")
+        self.assertEqual(r.stdout, "Accepted by DME: Map 2\n")
         self.assertEqual(r.returncode, 0)
         self.assertIn("transport: MOST", r.stderr)
 
@@ -117,24 +119,23 @@ class MhdMostTest(unittest.TestCase):
 
     def test_mhd_without_host_uses_most(self):
         r = run("mhd-maps", ["--map", "3"], "up")
-        self.assertEqual(r.stdout, "Confirmed: Map 3\n")
+        self.assertEqual(r.stdout, "Accepted by DME: Map 3\n")
 
     def test_mhd_waits_for_busy_lease(self):
-        thread = hold_lease(0.8)
+        thread = hold_lease(2.4)
         try:
             r = run("mhd-maps", ["--transport", "most", "--map", "2"], "up")
         finally:
             thread.join()
-        self.assertEqual(r.stdout, "Confirmed: Map 2\n")
+        self.assertEqual(r.stdout, "Accepted by DME: Map 2\n")
 
     def test_mhd_result_before_close(self):
-        result_before_close(self, "mhd-maps", ["--transport", "most", "--map", "2"], "Confirmed: Map 2\n")
+        result_before_close(self, "mhd-maps", ["--transport", "most", "--map", "2"], "Accepted by DME: Map 2\n")
 
     def test_mhd_presses_while_boostdeck_reads_most(self):
         """A slow tunnel: the gauge worker steps aside, so every map press gets its turn."""
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
-            udp.bind(("127.0.0.1", 0))
-            boost = subprocess.Popen([BUILD/"boostdeck-collector", "--session", "--transport", "most",
+        with telemetry_socket() as udp:
+            boost = subprocess.Popen([BUILD/"boost-deck", "--session", "--transport", "most",
                                       "--udp-port", str(udp.getsockname()[1])],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
                                      env=fake_env("up", 250))
@@ -153,11 +154,11 @@ class MhdMostTest(unittest.TestCase):
                     boost.send_signal(signal.SIGTERM)
                 code = boost.wait(10)
                 err = boost.communicate()[1]
-        self.assertEqual(results, [f"Confirmed: Map {p % 4 + 1}\n" for p in range(8)])
+        self.assertEqual(results, [f"Accepted by DME: Map {p % 4 + 1}\n" for p in range(8)])
         self.assertEqual(code, 0, err)
 
-    def test_mhd_busy_after_2s(self):
-        thread = hold_lease(3)
+    def test_mhd_busy_after_3s(self):
+        thread = hold_lease(4.5)
         try:
             start = time.monotonic()
             r = run("mhd-maps", ["--transport", "most", "--map", "2"], "up")
@@ -165,18 +166,27 @@ class MhdMostTest(unittest.TestCase):
         finally:
             thread.join()
         self.assertEqual(r.stdout, BUSY)
-        self.assertGreaterEqual(waited, 1.8)
-        self.assertLess(waited, 3)
+        self.assertGreaterEqual(waited, 2.8)
+        self.assertLess(waited, 4.5)
 
 
 class EngineCodesTest(unittest.TestCase):
+    def test_beamer_uses_lighting_controller_over_most(self):
+        with socket.socket() as blocked:
+            blocked.bind(("127.0.0.1", 0))
+            r = run("beamer", ["--host", "127.0.0.1", "0", "--port",
+                               str(blocked.getsockname()[1])], "lighting", timeout=12)
+        self.assertEqual(r.stdout, "S\x01\x00\x02\x00\x00\x00"
+                                   "\x01\x00\x02\x00\x00\x00D")
+        self.assertIn("transport: MOST", r.stderr)
+
     def test_engine_codes_most_read(self):
         r = run("engine-codes", ["--transport", "most", "--codes"], "up")
         self.assertEqual(r.stdout, "Engine: 2 codes\n123456  status 2F\n0ABCDE  status 08\n")
 
     def test_engine_codes_most_clear(self):
         r = run("engine-codes", ["--transport", "most", "--clear"], "up")
-        self.assertEqual(r.stdout, "Engine: 2 codes after clear\n123456  status 2F\n0ABCDE  status 08\n")
+        self.assertEqual(r.stdout, "Clear accepted; 2 engine codes remain\n123456  status 2F\n0ABCDE  status 08\n")
 
     def test_engine_codes_full_reply(self):
         r = run("engine-codes", ["--transport", "most", "--codes"], "codes-512")
@@ -194,15 +204,23 @@ class EngineCodesTest(unittest.TestCase):
         result_before_close(self, "engine-codes", ["--transport", "most", "--codes"],
                             "Engine: 2 codes\n123456  status 2F\n0ABCDE  status 08\n")
 
+    def test_engine_codes_waits_for_busy_lease(self):
+        thread = hold_lease(2.4)
+        try:
+            r = run("engine-codes", ["--transport", "most", "--codes"], "up")
+        finally:
+            thread.join()
+        self.assertEqual(r.stdout, "Engine: 2 codes\n123456  status 2F\n0ABCDE  status 08\n")
+
     def test_engine_codes_busy(self):
-        thread = hold_lease(3)
+        thread = hold_lease(4.5)
         try:
             r = run("engine-codes", ["--transport", "most", "--codes"], "up")
         finally:
             thread.join()
         self.assertEqual(r.stdout, BUSY)
 
-    def run_hsfz(self, reply_hex):
+    def run_hsfz(self, reply_hex, fallback=None):
         errors = []
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
@@ -217,6 +235,10 @@ class EngineCodesTest(unittest.TestCase):
                         size, control = struct.unpack(">IH", exact(conn, 6))
                         self.assertEqual(exact(conn, size), bytes.fromhex("f4121902af"))
                         conn.sendall(frame(1, bytes.fromhex("12f4" + reply_hex)))
+                        if fallback is not None:
+                            size, control = struct.unpack(">IH", exact(conn, 6))
+                            self.assertEqual(exact(conn, size), bytes.fromhex("f41219020c"))
+                            conn.sendall(frame(1, bytes.fromhex("12f4" + fallback)))
                         self.assertEqual(conn.recv(1), b"")
                 except Exception as error:
                     errors.append(error)
@@ -229,6 +251,10 @@ class EngineCodesTest(unittest.TestCase):
         if errors:
             raise errors[0]
         return r
+
+    def test_engine_codes_uses_bmw_mask_when_wider_mask_is_rejected(self):
+        r = self.run_hsfz("7f1931", "5902ff12345604ffccee01")
+        self.assertEqual(r.stdout, "Engine: 1 code (pending/confirmed only)\n123456  status 04\n")
 
     def test_engine_codes_hsfz_odd_length_is_invalid(self):
         r = self.run_hsfz("5902ff01")

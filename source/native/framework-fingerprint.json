@@ -2,12 +2,21 @@
  "format": 2,
  "reference": "NBTevo_N18032I",
  "plugins": [
+  "libBEAMer.so",
   "libBoostDeck.so",
   "libBootmod3Suite.so",
+  "libDPFDeck.so",
+  "libDeckAppearance.so",
   "libEngineCodes.so",
-  "libHudTest.so",
+  "libHybridDeck.so",
+  "libLaunchDeck.so",
+  "libMgFlasher.so",
   "libMhdMaps.so",
+  "libRoadJet.so",
   "libShiftDeck.so",
+  "libSportDeck.so",
+  "libWarmDeck.so",
+  "libWiredCarPlay.so",
   "libXDriveControl.so"
  ],
  "frameworks": {
@@ -51,17 +60,9 @@
      "bytes": 56,
      "prefix_sha256": "acd68bd363227bfd174158dfb3dc541745e231e31fcad233e896302c4bc10a1f"
     },
-    "_ZN3bmw9PluginApp10onFinalizeEv": {
-     "bytes": 12,
-     "prefix_sha256": "15030d6c2cf9d5052c392e4e2d89983be9b1b1b76788ab3c8006d5ffa4a8e2b1"
-    },
     "_ZN3bmw9PluginApp11handleEventEjjRKNS_6ParcelE": {
      "bytes": 116,
      "prefix_sha256": "756e45de6aa02d39ae820b28900b95b2d6f7c587c35752d0728c315e096abc09"
-    },
-    "_ZN3bmw9PluginApp11setPropertyEjjRKNS_6ParcelE": {
-     "bytes": 32,
-     "prefix_sha256": "126e88ad478d395b8346cd3e0487bcbe262375aee810a9c83b3ed61db854aa2d"
     },
     "_ZN3bmw9PluginApp11updateModelEjRKNS_11BasicStringIcEE": {
      "bytes": 32,
@@ -419,10 +420,6 @@
     "_ZN3bmw6Parcel11writeUInt32Ej": {
      "bytes": 100,
      "prefix_sha256": "95408693625bfed401b722fccc098d46a95a1adcf55e9b5a8ada539bfb584ebf"
-    },
-    "_ZN3bmw6ParcelC1Eb": {
-     "bytes": 100,
-     "prefix_sha256": "3e32ede4c1c5359c9f2b9732d116f44cb9ab49871dd921a82a4654b8b253daa5"
     },
     "_ZN3bmw6ParcelC1Ev": {
      "bytes": 64,
