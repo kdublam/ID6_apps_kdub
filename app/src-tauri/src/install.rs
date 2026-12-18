@@ -144,14 +144,22 @@ pub struct AppDef {
     pub workers: &'static [&'static str],
 }
 
-pub const APPS: [AppDef; 7] = [
+pub const APPS: [AppDef; 15] = [
     AppDef { id: "mhd", dir: "MhdMaps", zip: "dashboard.zip", workers: &["mhd-maps-qnx", "exhaust-flap-worker-qnx"] },
     AppDef { id: "bm3", dir: "Bootmod3Suite", zip: "bootmod3.zip", workers: &["bootmod3-qnx"] },
+    AppDef { id: "mgflasher", dir: "MgFlasher", zip: "mgflasher.zip", workers: &["mgflasher-qnx"] },
     AppDef { id: "boostdeck", dir: "BoostDeck", zip: "dashboard.zip", workers: &["boostdeck-collector-qnx"] },
     AppDef { id: "shiftdeck", dir: "ShiftDeck", zip: "dashboard.zip", workers: &["shift-deck-qnx"] },
     AppDef { id: "enginecodes", dir: "EngineCodes", zip: "dashboard.zip", workers: &["engine-codes-qnx"] },
+    AppDef { id: "launchdeck", dir: "LaunchDeck", zip: "launchdeck.zip", workers: &["shift-deck-qnx"] },
+    AppDef { id: "warmdeck", dir: "WarmDeck", zip: "warmdeck.zip", workers: &["warmdeck-collector-qnx"] },
+    AppDef { id: "sportdeck", dir: "SportDeck", zip: "sportdeck.zip", workers: &["sportdeck-collector-qnx"] },
+    AppDef { id: "dpfdeck", dir: "DPFDeck", zip: "dpfdeck.zip", workers: &["dpfdeck-collector-qnx"] },
+    AppDef { id: "hybriddeck", dir: "HybridDeck", zip: "hybriddeck.zip", workers: &["hybriddeck-collector-qnx"] },
     AppDef { id: "xdrive", dir: "XDriveControl", zip: "xdrive.zip", workers: &["xdrive-control-qnx"] },
-    AppDef { id: "hud", dir: "HudTest", zip: "hud-gauges.zip", workers: &["hud-shape-qnx"] },
+    AppDef { id: "beamer", dir: "BEAMer", zip: "beamer.zip", workers: &["beamer-qnx"] },
+    AppDef { id: "roadjet", dir: "RoadJet", zip: "road-jet.zip", workers: &["road-jet-qnx"] },
+    AppDef { id: "appearance", dir: "DeckAppearance", zip: "appearance.zip", workers: &["deck-accent-qnx", "deck-snow-qnx"] },
 ];
 
 /// The standalone plugin that MhdMaps replaces; it is backed up and removed with MhdMaps.
@@ -161,7 +169,7 @@ pub fn app_by_id(id: &str) -> Result<&'static AppDef, String> {
     APPS.iter().find(|a| a.id == id).ok_or_else(|| format!("unknown app {id}"))
 }
 
-/// Validates a selection of app ids. MHD+ and Bootmod3 share a menu, so only one may be chosen.
+/// Validates a selection of app ids. Only one tuning suite (MHD+, Bootmod3, or MG Flasher) may be chosen.
 pub fn resolve(ids: &[String]) -> Result<Vec<&'static AppDef>, String> {
     if ids.is_empty() {
         return Err("select at least one app".into());
@@ -173,8 +181,9 @@ pub fn resolve(ids: &[String]) -> Result<Vec<&'static AppDef>, String> {
             apps.push(app);
         }
     }
-    if apps.iter().any(|a| a.id == "mhd") && apps.iter().any(|a| a.id == "bm3") {
-        return Err("choose either MHD+ Suite or Bootmod3 Suite, not both".into());
+    let tuning = apps.iter().filter(|a| matches!(a.id, "mhd" | "bm3" | "mgflasher")).count();
+    if tuning > 1 {
+        return Err("choose at most one tuning suite (MHD+, Bootmod3, or MG Flasher)".into());
     }
     Ok(apps)
 }

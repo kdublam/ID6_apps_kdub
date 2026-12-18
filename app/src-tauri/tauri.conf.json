@@ -19,6 +19,19 @@
     "active": true,
     "targets": "all",
     "icon": ["icons/icon.png"],
-    "resources": { "../../packages/*.zip": "packages/" }
+    "resources": {
+      "../../packages/appearance.zip": "packages/appearance.zip",
+      "../../packages/beamer.zip": "packages/beamer.zip",
+      "../../packages/bootmod3.zip": "packages/bootmod3.zip",
+      "../../packages/dashboard.zip": "packages/dashboard.zip",
+      "../../packages/dpfdeck.zip": "packages/dpfdeck.zip",
+      "../../packages/hybriddeck.zip": "packages/hybriddeck.zip",
+      "../../packages/launchdeck.zip": "packages/launchdeck.zip",
+      "../../packages/mgflasher.zip": "packages/mgflasher.zip",
+      "../../packages/road-jet.zip": "packages/road-jet.zip",
+      "../../packages/sportdeck.zip": "packages/sportdeck.zip",
+      "../../packages/warmdeck.zip": "packages/warmdeck.zip",
+      "../../packages/xdrive.zip": "packages/xdrive.zip"
+    }
   }
 }

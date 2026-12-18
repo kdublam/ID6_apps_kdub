@@ -152,6 +152,6 @@ mod tests {
 
     #[test]
     fn profiles_parse() {
-        assert_eq!(load().profiles.len(), 5);
+        assert_eq!(load().profiles.len(), 25);
     }
 }

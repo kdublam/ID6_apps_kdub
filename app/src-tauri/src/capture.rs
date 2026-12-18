@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 pub const FRAMEWORKS: [&str; 2] = ["libAppFramework.A.so", "libCoreFramework.A.so"];
 const FRAMEWORK_DIR: &str = "/opt/hmi/ID5/lib";
 const FIRMWARE_FILE: &str = "/opt/sys/etc/nbt_version.txt";
-const SCREEN: &str = "/opt/sys/bin/LayerManagerControl get screen 0";
+const SCREEN: &str = "LD_LIBRARY_PATH=/opt/sys/lib:/usr/lib:/lib /opt/sys/bin/LayerManagerControl get screen 0";
 const JACINTO_FIRMWARE_FILE: &str = "/etc/nbt_version.txt";
 const JACINTO_FRAMEWORK_DIRS: [&str; 2] = [
     "/net/hu-omap/fs/sda0/repository/istep/opt/hmi/ID5/lib",

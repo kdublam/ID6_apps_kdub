@@ -12,14 +12,23 @@ type Enet = { name: string; ip: string };
 type Done = { backup_id: string; remote_backup: string; local_backup: string; changed: string[]; log_file: string };
 type Backup = { id: string; created: number; apps: string[] };
 
+const TUNING_IDS = new Set(["mhd", "bm3", "mgflasher"]);
 const APPS: { id: string; name: string; text: string; dir: string }[] = [
   { id: "mhd", name: "MHD+ Suite", text: "Four map slots, Exhaust Flap and Max Cooling.", dir: "MhdMaps" },
   { id: "bm3", name: "Bootmod3 Suite", text: "Beta. Compatible CustomROM tunes.", dir: "Bootmod3Suite" },
-  { id: "boostdeck", name: "BoostDeck", text: "Boost, AFR and other live gauges.", dir: "BoostDeck" },
+  { id: "mgflasher", name: "MG Flasher", text: "Live map switching and controls for compatible MG Flasher tunes.", dir: "MgFlasher" },
+  { id: "boostdeck", name: "BoostDeck", text: "Boost, AFR and other live gauges (bar & circular dials).", dir: "BoostDeck" },
   { id: "shiftdeck", name: "ShiftDeck", text: "Speed, RPM bar and shift lights.", dir: "ShiftDeck" },
-  { id: "enginecodes", name: "Engine Fault Codes", text: "Read engine codes.", dir: "EngineCodes" },
-  { id: "xdrive", name: "xDrive Control", text: "Beta. The engine must be off before switching AWD and RWD.", dir: "XDriveControl" },
-  { id: "hud", name: "HUD Gauges", text: "Requires a factory windshield HUD.", dir: "HudTest" },
+  { id: "enginecodes", name: "Engine Fault Codes", text: "Read and clear engine fault codes.", dir: "EngineCodes" },
+  { id: "launchdeck", name: "LaunchDeck", text: "0–60, 60–130 mph and 0–100, 100–200 km/h timing.", dir: "LaunchDeck" },
+  { id: "warmdeck", name: "WarmDeck", text: "Engine oil, coolant and transmission warm-up progress.", dir: "WarmDeck" },
+  { id: "sportdeck", name: "SportDeck", text: "Sport telemetry display.", dir: "SportDeck" },
+  { id: "dpfdeck", name: "DPFDeck", text: "Diesel particulate filter telemetry.", dir: "DPFDeck" },
+  { id: "hybriddeck", name: "HybridDeck", text: "Plug-in hybrid battery and telemetry.", dir: "HybridDeck" },
+  { id: "xdrive", name: "xDrive Control", text: "Experimental. Park with zero speed before switching AWD and RWD.", dir: "XDriveControl" },
+  { id: "beamer", name: "BEAMer", text: "Parked exterior light show (pauses above 8 km/h).", dir: "BEAMer" },
+  { id: "roadjet", name: "Road Jet", text: "Parked steering and pedal mini-game (pauses above 8 km/h).", dir: "RoadJet" },
+  { id: "appearance", name: "iDrive Appearance", text: "Snow, rain, factory/app palettes and restart control.", dir: "DeckAppearance" },
 ];
 
 const STEPS = ["Prepare", "Connect", "Check", "Choose apps", "Backups", "Result"];
@@ -104,9 +113,9 @@ function apps() {
   const removing = state.op === "uninstall";
   const row = (a: (typeof APPS)[number], type: string) =>
     `<label class="row"><input type="${type}" name="${type === "radio" ? "tune" : "app"}" data-app="${a.id}" ${state.selected.has(a.id) ? "checked" : ""}/> <span><b>${a.name}</b><br/><span class="hint">${a.text}</span></span></label>`;
-  const tune = APPS.filter((a) => a.id === "mhd" || a.id === "bm3");
-  const rest = APPS.filter((a) => a.id !== "mhd" && a.id !== "bm3");
-  const none = !state.selected.has("mhd") && !state.selected.has("bm3");
+  const tune = APPS.filter((a) => TUNING_IDS.has(a.id));
+  const rest = APPS.filter((a) => !TUNING_IDS.has(a.id));
+  const none = ![...TUNING_IDS].some((id) => state.selected.has(id));
   return `<h2>Choose apps</h2>
     <label>Operation<select id="op"><option value="install" ${removing ? "" : "selected"}>Install</option><option value="uninstall" ${removing ? "selected" : ""}>Uninstall</option></select></label>
     <p class="hint">${removing
@@ -304,8 +313,7 @@ function bind() {
     el.addEventListener("change", () => {
       const id = el.dataset.app!;
       if (el.type === "radio") {
-        state.selected.delete("mhd");
-        state.selected.delete("bm3");
+        for (const t of TUNING_IDS) state.selected.delete(t);
         if (id !== "none") state.selected.add(id);
       } else if (el.checked) state.selected.add(id);
       else state.selected.delete(id);

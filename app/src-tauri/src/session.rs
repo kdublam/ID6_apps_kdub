@@ -3,12 +3,18 @@
 //! The unit runs OpenSSH 5.2 and only offers SHA-1 based algorithms (ssh-rsa, DH group14/group1 or
 //! group exchange). libssh2 builds without SHA-1 cannot talk to it, so we use the same legacy
 //! options as `source/tools/capture_headunit.py` with the OS `ssh` binary.
+//!
+//! Each `Connection` opens one multiplexed ControlMaster session and reuses it for every command
+//! and file upload. This avoids hitting QNX `inetd`'s per-minute connection rate limit when
+//! installing multiple apps and makes transfers much faster.
 
 use std::fs;
 use std::io::Read;
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 const SSH: &str = "/usr/bin/ssh";
 const SSH_KEYGEN: &str = "/usr/bin/ssh-keygen";
@@ -23,18 +29,28 @@ const LEGACY: [&str; 4] = [
     "MACs=+hmac-sha1,hmac-sha1-96",
 ];
 
+static NEXT_CTL: AtomicU64 = AtomicU64::new(1);
+
 pub struct Connection {
     ip: Ipv4Addr,
-    known_hosts: PathBuf,
-    password: Option<String>,
-    askpass: Option<PathBuf>,
+    control_sock: PathBuf,
+    master: Child,
 }
 
 impl Drop for Connection {
     fn drop(&mut self) {
-        if let Some(path) = &self.askpass {
-            let _ = fs::remove_file(path);
-        }
+        let _ = Command::new(SSH)
+            .arg("-S")
+            .arg(&self.control_sock)
+            .args(["-O", "exit", "-o", "LogLevel=ERROR"])
+            .arg(format!("root@{}", self.ip))
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+        let _ = self.master.kill();
+        let _ = self.master.wait();
+        let _ = fs::remove_file(&self.control_sock);
     }
 }
 
@@ -51,10 +67,20 @@ fn known_hosts_path(ip: Ipv4Addr) -> PathBuf {
     std::env::temp_dir().join(format!("id6-known-hosts-{ip}"))
 }
 
+fn control_sock_path() -> PathBuf {
+    // Keep the Unix socket path short (macOS has a 104-byte sun_path limit).
+    let n = NEXT_CTL.fetch_add(1, Ordering::Relaxed);
+    PathBuf::from(format!("/tmp/id6-ctl-{}-{n}.sock", std::process::id()))
+}
+
 fn base_args(known_hosts: &Path, host_key_checking: &str) -> Vec<String> {
     let mut args = vec![
         "-o".to_string(),
         "ConnectTimeout=10".into(),
+        "-o".into(),
+        "ServerAliveInterval=10".into(),
+        "-o".into(),
+        "ServerAliveCountMax=6".into(),
         "-o".into(),
         "LogLevel=ERROR".into(),
         "-o".into(),
@@ -116,7 +142,8 @@ pub fn probe_host_key(ip: Ipv4Addr) -> Result<String, String> {
 fn write_askpass(ip: Ipv4Addr) -> Result<PathBuf, String> {
     use std::io::Write;
     use std::os::unix::fs::OpenOptionsExt;
-    let path = std::env::temp_dir().join(format!("id6-askpass-{}-{ip}.sh", std::process::id()));
+    let n = NEXT_CTL.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("id6-askpass-{}-{n}-{ip}.sh", std::process::id()));
     let _ = fs::remove_file(&path);
     let mut file = fs::OpenOptions::new()
         .write(true)
@@ -133,22 +160,78 @@ fn write_askpass(_ip: Ipv4Addr) -> Result<PathBuf, String> {
     Err("password login is only supported on macOS and Linux".into())
 }
 
-/// Requires the host key to match `expected`, then checks that root can log in.
+/// Requires the host key to match `expected`, opens a single multiplexed SSH master, and checks login.
 pub fn connect(ip: Ipv4Addr, expected: &str, password: Option<&str>) -> Result<Connection, String> {
     let known_hosts = known_hosts_path(ip);
     if !known_hosts.exists() || fingerprint(&known_hosts)? != expected {
         return Err("the host key changed since you confirmed it. Check the connection and retry".into());
     }
-    let password = Some(password.filter(|p| !p.is_empty()).unwrap_or(DEFAULT_PASSWORD).to_string());
-    let askpass = Some(write_askpass(ip)?);
-    crate::applog::line(&format!("connect {ip}: host key confirmed {expected}"));
-    let conn = Connection { ip, known_hosts, password, askpass };
+    let password = password.filter(|p| !p.is_empty()).unwrap_or(DEFAULT_PASSWORD).to_string();
+    let askpass = write_askpass(ip)?;
+    let control_sock = control_sock_path();
+    let _ = fs::remove_file(&control_sock);
+    crate::applog::line(&format!("connect {ip}: opening multiplexed master (host key {expected})"));
+
+    let mut master = Command::new(SSH)
+        .args(base_args(&known_hosts, "yes"))
+        .args(["-M", "-N", "-S"])
+        .arg(&control_sock)
+        .args(["-o", "BatchMode=no", "-o", "NumberOfPasswordPrompts=1"])
+        .args(["-o", "PreferredAuthentications=password,keyboard-interactive"])
+        .env("SSH_ASKPASS", &askpass)
+        .env("SSH_ASKPASS_REQUIRE", "force")
+        .env("ID6_SSH_PASSWORD", &password)
+        .arg(format!("root@{ip}"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| {
+            let _ = fs::remove_file(&askpass);
+            format!("cannot run ssh: {e}")
+        })?;
+
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let mut ready = false;
+    while Instant::now() < deadline {
+        if control_sock.exists() {
+            ready = true;
+            break;
+        }
+        if let Ok(Some(status)) = master.try_wait() {
+            let mut stderr = String::new();
+            if let Some(mut s) = master.stderr.take() {
+                let _ = s.read_to_string(&mut stderr);
+            }
+            let _ = fs::remove_file(&askpass);
+            let _ = fs::remove_file(&control_sock);
+            return Err(format!(
+                "SSH login failed (exit {}): {}. If this unit uses a different password, enter it",
+                status.code().unwrap_or(-1),
+                stderr.trim()
+            ));
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    let _ = fs::remove_file(&askpass);
+    if !ready {
+        let _ = master.kill();
+        let _ = master.wait();
+        let mut stderr = String::new();
+        if let Some(mut s) = master.stderr.take() {
+            let _ = s.read_to_string(&mut stderr);
+        }
+        let _ = fs::remove_file(&control_sock);
+        return Err(format!("timed out connecting to {ip}:22 ({})", stderr.trim()));
+    }
+
+    let conn = Connection { ip, control_sock, master };
     run(&conn, "true", false).map_err(|e| format!("SSH login failed: {e}. If this unit uses a different password, enter it"))?;
     Ok(conn)
 }
 
 fn exec(conn: &Connection, command: &str, input: Option<&[u8]>) -> Result<Vec<u8>, String> {
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     let result = exec_inner(conn, command, input);
     // Never log the password or uploaded file contents: only the command, sizes, status and stderr.
     let sent = input.map(|d| format!(", {} bytes sent, script/first line: `{}`", d.len(), crate::applog::clip(&String::from_utf8_lossy(&d[..d.len().min(80)]).lines().next().unwrap_or("")))).unwrap_or_default();
@@ -162,19 +245,9 @@ fn exec(conn: &Connection, command: &str, input: Option<&[u8]>) -> Result<Vec<u8
 
 fn exec_inner(conn: &Connection, command: &str, input: Option<&[u8]>) -> Result<Vec<u8>, String> {
     let mut cmd = Command::new(SSH);
-    cmd.args(base_args(&conn.known_hosts, "yes"));
-    match &conn.askpass {
-        Some(askpass) => {
-            cmd.args(["-o", "BatchMode=no", "-o", "NumberOfPasswordPrompts=1"])
-                .args(["-o", "PreferredAuthentications=password,keyboard-interactive"])
-                .env("SSH_ASKPASS", askpass)
-                .env("SSH_ASKPASS_REQUIRE", "force")
-                .env("ID6_SSH_PASSWORD", conn.password.as_deref().unwrap_or_default());
-        }
-        None => {
-            cmd.args(["-o", "BatchMode=yes", "-o", "PreferredAuthentications=publickey"]);
-        }
-    }
+    cmd.arg("-S")
+        .arg(&conn.control_sock)
+        .args(["-o", "ControlMaster=no", "-o", "BatchMode=yes", "-o", "LogLevel=ERROR"]);
     // The non-interactive SSH shell on the unit can have a minimal PATH; add the usual QNX tool folders.
     let command = format!("PATH=\"$PATH:{EXTRA_PATH}\"; export PATH; {command}");
     let mut child = cmd
@@ -262,5 +335,11 @@ mod tests {
     fn legacy_options_cover_the_unit() {
         assert!(LEGACY.iter().any(|o| o.contains("ssh-rsa")));
         assert!(LEGACY.iter().any(|o| o.contains("diffie-hellman-group14-sha1")));
+    }
+
+    #[test]
+    fn control_socket_path_fits_unix_limit() {
+        let p = control_sock_path();
+        assert!(p.to_string_lossy().len() < 80);
     }
 }
