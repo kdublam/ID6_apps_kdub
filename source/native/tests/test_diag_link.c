@@ -18,6 +18,8 @@
 #include "diag_link.h"
 #include "diagnostic_lease.h"
 #include "gauge_core.h"
+#include "gauge_coexistence.h"
+#include "drive_frame.h"
 #include "fake_dme.h"
 #include "fake_dsi.h"
 
@@ -30,6 +32,16 @@ static const unsigned char READ_4201[] = {0x22,0x42,0x01}, PFX_4201[] = {0x62,0x
 static const unsigned char REPLY_4201[] = {0x62,0x42,0x01,0x63,0xca};
 
 static void sleep_ms(int ms) { poll(0, 0, ms); }
+
+static void test_launch_and_boost_bind_separately(void)
+{
+    int launch = gauge_bind(LAUNCH_DRIVE_PORT);
+    int boost = gauge_bind(BOOST_ACTIVE_PORT);
+    CHECK(launch >= 0);
+    CHECK(boost >= 0);
+    if (launch >= 0) close(launch);
+    if (boost >= 0) close(boost);
+}
 
 static void start(struct diag_link *l, const char *fake, const char *host, unsigned port, int transport,
                   int kind, int session)
@@ -303,20 +315,21 @@ static void test_most_closed_is_minus1_lost(void)
     finish(&l);
 }
 
-static void test_egs_on_most_is_minus3(void)
+static void test_egs_on_most_read(void)
 {
     static const unsigned char rq[] = {0x22,0xda,0x12}, prefix[] = {0x62,0xda,0x12};
     struct diag_link l;
     unsigned char reply[64];
     unsigned negative;
-    uint64_t t0;
+    static const unsigned char temperature[] = {0x62,0xda,0x12,0,120};
+    static const unsigned char write_mode[] = {0x2e,0xdb,0xe1,0};
     start(&l, "up", 0, 6801, DIAG_AUTO, DIAG_LOOP, 0);
     CHECK(diag_link_up(&l) == 1);
-    t0 = bd_mono_ms();
-    CHECK(diag_link_request(&l, 0x18, rq, 3, prefix, 3, reply, sizeof reply, 500, &negative) == -3);
-    CHECK(bd_mono_ms() - t0 < 100);
-    CHECK(fake_dme_count("22DA12") == 0);
-    CHECK(!diag_link_lost(&l));
+    fake_dme_raw("22DA12", temperature, sizeof temperature);
+    CHECK(diag_link_request(&l, 0x18, rq, 3, prefix, 3, reply, sizeof reply, 500, &negative) == 5);
+    CHECK(reply[4] == 120 && fake_dme_count("22DA12") == 1);
+    CHECK(diag_link_request(&l, 0x29, write_mode, 4, prefix, 3, reply, sizeof reply, 500, &negative) == -3);
+    CHECK(fake_dme_count("2EDBE1") == 0);
     finish(&l);
 }
 
@@ -395,7 +408,7 @@ static void test_loop_busy_lease_minus3(void)
     finish(&l);
 }
 
-static void test_oneshot_busy_waits_2s(void)
+static void test_oneshot_busy_waits_3s(void)
 {
     struct diag_link l;
     uint64_t t0, dt;
@@ -406,7 +419,7 @@ static void test_oneshot_busy_waits_2s(void)
     CHECK(diag_link_reserve_oneshot(&l) == 0);
     CHECK(errno == EADDRINUSE);
     dt = bd_mono_ms() - t0;
-    CHECK(dt >= 1950 && dt <= 2300);
+    CHECK(dt >= 2950 && dt <= 3500);
     release_holder(holder);
     CHECK(diag_link_reserve_oneshot(&l) == 1);
     CHECK(reserve_gateway() < 0);    /* held for the run */
@@ -633,6 +646,7 @@ static int run(const char *name, void (*fn)(void))
 int main(void)
 {
     int tests = 0, bad = 0;
+    RUN(test_launch_and_boost_bind_separately);
     RUN(test_hsfz_ok_never_binds);
     RUN(test_loop_switches_after_5);
     RUN(test_oneshot_switches_after_1);
@@ -644,12 +658,12 @@ int main(void)
     RUN(test_most_slot_echo);
     RUN(test_most_timeout_is_minus3_and_kept);
     RUN(test_most_closed_is_minus1_lost);
-    RUN(test_egs_on_most_is_minus3);
+    RUN(test_egs_on_most_read);
     RUN(test_most_wait_floor);
     RUN(test_failed_open_retries_after_30s);
     RUN(test_oneshot_failed_open_is_final);
     RUN(test_loop_busy_lease_minus3);
-    RUN(test_oneshot_busy_waits_2s);
+    RUN(test_oneshot_busy_waits_3s);
     RUN(test_hsfz_session_lease);
     RUN(test_reply_cap);
     RUN(test_reply_over_cap);
