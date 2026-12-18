@@ -18,7 +18,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["icons/icon.png"],
+    "icon": ["icons/icon.png", "icons/icon.ico"],
     "resources": {
       "../../packages/appearance.zip": "packages/appearance.zip",
       "../../packages/beamer.zip": "packages/beamer.zip",
