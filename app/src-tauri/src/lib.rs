@@ -3,6 +3,7 @@ mod capture;
 mod install;
 mod profiles;
 mod session;
+mod session_russh;
 
 use serde::Serialize;
 use tauri::{Emitter, Manager};

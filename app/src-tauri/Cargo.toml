@@ -20,3 +20,5 @@ regex = "1"
 if-addrs = "0.13"
 tauri-plugin-opener = "2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+russh = { version = "0.66.2", default-features = false, features = ["ring", "cipher-aes-cbc", "cipher-aes-ctr", "cipher-3des", "hash-sha1", "kex-dh", "key-rsa"] }
+tokio = { version = "1", default-features = false, features = ["rt", "rt-multi-thread", "time"] }

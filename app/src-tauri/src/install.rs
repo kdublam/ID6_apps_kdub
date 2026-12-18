@@ -686,6 +686,84 @@ fn parse_apps_file(text: &str) -> Vec<(String, bool)> {
         .collect()
 }
 
+/// Packs `(relative_path, mode, bytes)` entries into a POSIX ustar archive in memory so multiple
+/// files can be uploaded in a single SSH command when `tar` is available on the head unit.
+fn build_ustar(entries: &[(String, u32, &[u8])]) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    let mut dirs = BTreeSet::new();
+    let write_header = |out: &mut Vec<u8>, name: &str, mode: u32, size: usize, kind: u8| -> Result<(), String> {
+        if name.len() > 99 || !name.is_ascii() {
+            return Err(format!("tar path too long or non-ASCII: {name}"));
+        }
+        let mut h = [0u8; 512];
+        h[..name.len()].copy_from_slice(name.as_bytes());
+        h[100..108].copy_from_slice(format!("{mode:07o}\0").as_bytes());
+        h[108..116].copy_from_slice(b"0000000\0");
+        h[116..124].copy_from_slice(b"0000000\0");
+        h[124..136].copy_from_slice(format!("{size:011o}\0").as_bytes());
+        h[136..148].copy_from_slice(b"00000000000\0");
+        h[148..156].fill(b' ');
+        h[156] = kind;
+        h[257..263].copy_from_slice(b"ustar\0");
+        h[263..265].copy_from_slice(b"00");
+        let sum: u32 = h.iter().map(|&b| b as u32).sum();
+        h[148..156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+        out.extend_from_slice(&h);
+        Ok(())
+    };
+    for (rel, _, _) in entries {
+        let mut cur = String::new();
+        let parts: Vec<&str> = rel.split('/').collect();
+        for p in &parts[..parts.len().saturating_sub(1)] {
+            cur.push_str(p);
+            cur.push('/');
+            if dirs.insert(cur.clone()) {
+                write_header(&mut out, &cur, 0o755, 0, b'5')?;
+            }
+        }
+    }
+    for (rel, mode, data) in entries {
+        write_header(&mut out, rel, *mode, data.len(), b'0')?;
+        out.extend_from_slice(data);
+        let rem = data.len() % 512;
+        if rem != 0 {
+            out.resize(out.len() + (512 - rem), 0);
+        }
+    }
+    out.resize(out.len() + 1024, 0);
+    Ok(out)
+}
+
+/// Uploads `files` under `dest` in one round trip via `tar -xf -` when available, falling back to
+/// per-file `cat >` + `chmod` when `tar` is absent.
+fn upload_batch(shell: &mut dyn Shell, dest: &str, files: &[(String, u32, &[u8])]) -> Result<(), String> {
+    if files.is_empty() {
+        return Ok(());
+    }
+    let has_tar = shell.exec("type tar >/dev/null 2>&1", None).is_ok();
+    if has_tar {
+        if let Ok(archive) = build_ustar(files) {
+            let mut chmods = String::new();
+            for (rel, mode, _) in files {
+                if *mode == 0o755 {
+                    chmods.push_str(&format!(" && chmod 755 {}", q(&format!("{dest}/{rel}"))));
+                }
+            }
+            let cmd = format!("mkdir -p {0} && cd {0} && tar -xf -{chmods}", q(dest));
+            if shell.exec(&cmd, Some(&archive)).is_ok() {
+                return Ok(());
+            }
+        }
+    }
+    for (rel, mode, data) in files {
+        let path = format!("{dest}/{rel}");
+        let parent = path.rsplit_once('/').map(|p| p.0).unwrap_or(dest);
+        let cmd = format!("mkdir -p {} && cat > {} && chmod {mode:o} {}", q(parent), q(&path), q(&path));
+        shell.exec(&cmd, Some(data))?;
+    }
+    Ok(())
+}
+
 /// Installs `staged` apps and removes `remove` apps in one transaction, after backing up everything touched.
 pub fn apply(
     shell: &mut dyn Shell,
@@ -727,18 +805,21 @@ pub fn apply(
         progress("Backing up the current apps");
         backup(shell, root, &bk, &local, &touched, progress)?;
 
-        for s in staged {
-            progress(&format!("Uploading {}", s.dir));
-            let stage = format!("{tx}/new-{}", s.dir);
-            for (rel, file) in &s.files {
-                let path = format!("{stage}/{rel}");
-                let parent = path.rsplit_once('/').map(|p| p.0).unwrap_or(&stage);
-                let mode = if file.exec { "755" } else { "644" };
-                let cmd = format!("mkdir -p {} && cat > {} && chmod {mode} {}", q(parent), q(&path), q(&path));
-                shell.exec(&cmd, Some(&file.bytes))?;
+        if !staged.is_empty() {
+            let names: Vec<&str> = staged.iter().map(|s| s.dir.as_str()).collect();
+            progress(&format!("Uploading {}", names.join(", ")));
+            let mut batch: Vec<(String, u32, &[u8])> = Vec::new();
+            for s in staged {
+                for (rel, file) in &s.files {
+                    batch.push((format!("new-{}/{rel}", s.dir), if file.exec { 0o755 } else { 0o644 }, file.bytes.as_slice()));
+                }
             }
-            let back = fetch_tree(shell, &stage)?;
-            compare(&staged_bytes(s), &back, &format!("upload of {}", s.dir))?;
+            upload_batch(shell, &tx, &batch)?;
+            for s in staged {
+                let stage = format!("{tx}/new-{}", s.dir);
+                let back = fetch_tree(shell, &stage)?;
+                compare(&staged_bytes(s), &back, &format!("upload of {}", s.dir))?;
+            }
         }
 
         progress("Publishing");
@@ -828,12 +909,11 @@ pub fn restore(shell: &mut dyn Shell, root: &str, local_root: &Path, backup_id: 
                 let mut files = BTreeMap::new();
                 collect_local(&local.join(&app), Path::new(""), &mut files)?;
                 let workers: &[&str] = APPS.iter().find(|a| a.dir == app).map(|a| a.workers).unwrap_or(&[]);
-                for (rel, bytes) in &files {
-                    let path = format!("{bk}/snapshot/{app}/{rel}");
-                    let parent = path.rsplit_once('/').map(|p| p.0).unwrap_or(&bk);
-                    let mode = if workers.contains(&rel.as_str()) { "755" } else { "644" };
-                    shell.exec(&format!("mkdir -p {} && cat > {} && chmod {mode} {}", q(parent), q(&path), q(&path)), Some(bytes))?;
-                }
+                let batch: Vec<(String, u32, &[u8])> = files
+                    .iter()
+                    .map(|(rel, bytes)| (rel.clone(), if workers.contains(&rel.as_str()) { 0o755 } else { 0o644 }, bytes.as_slice()))
+                    .collect();
+                upload_batch(shell, &format!("{bk}/snapshot/{app}"), &batch)?;
                 let back = fetch_tree(shell, &format!("{bk}/snapshot/{app}"))?;
                 compare(&files, &back, &format!("re-upload of {app}"))?;
             }
@@ -941,7 +1021,7 @@ fn collect_local(dir: &Path, rel: &Path, out: &mut BTreeMap<String, Vec<u8>>) ->
         if entry.path().is_dir() {
             collect_local(&entry.path(), &rel, out)?;
         } else {
-            out.insert(rel.to_string_lossy().into_owned(), std::fs::read(entry.path()).map_err(|e| e.to_string())?);
+            out.insert(rel.to_string_lossy().replace('\\', "/"), std::fs::read(entry.path()).map_err(|e| e.to_string())?);
         }
     }
     Ok(())
@@ -953,7 +1033,7 @@ pub fn now_secs() -> u64 {
 
 // ---------------------------------------------------------------- tests
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::io::Write;
@@ -1226,6 +1306,45 @@ mod tests {
     }
 
     #[test]
+    fn upload_batch_unpacks_with_tar_and_sets_exec_mode() {
+        struct WithTar;
+        impl Shell for WithTar {
+            fn exec(&mut self, command: &str, input: Option<&[u8]>) -> Result<Vec<u8>, String> {
+                let mut child = Command::new("/bin/sh")
+                    .env("PATH", format!("{}:/usr/bin:/bin", unit_path()))
+                    .arg("-c")
+                    .arg(command)
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()
+                    .unwrap();
+                let mut stdin = child.stdin.take().unwrap();
+                let data = input.map(|d| d.to_vec()).unwrap_or_default();
+                let t = std::thread::spawn(move || {
+                    let _ = stdin.write_all(&data);
+                });
+                let out = child.wait_with_output().unwrap();
+                t.join().unwrap();
+                if out.status.success() { Ok(out.stdout) } else { Err(String::from_utf8_lossy(&out.stderr).into_owned()) }
+            }
+        }
+        let dest = tmp("tar-batch");
+        let bin = b"\x7fELFworker-bytes";
+        let xml = b"<xml>ok</xml>";
+        upload_batch(
+            &mut WithTar,
+            dest.to_str().unwrap(),
+            &[("new-BoostDeck/worker-qnx".into(), 0o755, bin), ("new-BoostDeck/app.xml".into(), 0o644, xml)],
+        )
+        .unwrap();
+        assert_eq!(std::fs::read(dest.join("new-BoostDeck/worker-qnx")).unwrap(), bin);
+        assert_eq!(std::fs::read(dest.join("new-BoostDeck/app.xml")).unwrap(), xml);
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(dest.join("new-BoostDeck/worker-qnx")).unwrap().permissions().mode() & 0o111, 0o111);
+    }
+
+    #[test]
     fn target_shell_wraps_commands_for_hu_omap() {
         struct Record(Vec<String>);
         impl Shell for Record {
@@ -1245,9 +1364,26 @@ mod tests {
     }
 
     #[test]
+    fn ustar_archive_has_valid_header_and_blocks() {
+        let data = b"hello world";
+        let tar = build_ustar(&[("new-BoostDeck/file.txt".into(), 0o644, data)]).unwrap();
+        assert_eq!(tar.len() % 512, 0);
+        assert_eq!(tar.len(), 5 * 512);
+        assert_eq!(&tar[257..263], b"ustar\0");
+        assert_eq!(&tar[512 + 257..512 + 263], b"ustar\0");
+        assert_eq!(&tar[1024..1024 + data.len()], data);
+    }
+}
+
+#[cfg(test)]
+mod portable_tests {
+    use super::*;
+
+    #[test]
     fn selection_rules() {
         let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert!(resolve(&ids(&["mhd", "bm3"])).is_err());
+        assert!(resolve(&ids(&["mhd", "mgflasher"])).is_err());
         assert!(resolve(&ids(&[])).is_err());
         assert!(resolve(&ids(&["nope"])).is_err());
         assert_eq!(resolve(&ids(&["mhd", "boostdeck", "mhd"])).unwrap().len(), 2);
