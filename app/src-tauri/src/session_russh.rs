@@ -6,7 +6,7 @@
 #![cfg_attr(unix, allow(dead_code))]
 
 use crate::session::{DEFAULT_PASSWORD, EXTRA_PATH, MAX_OUTPUT};
-use russh::client::{self, AuthResult, Config, Handle, KeyboardInteractiveAuthResponse};
+use russh::client::{self, AuthResult, Config, GexParams, Handle, KeyboardInteractiveAuthResponse};
 use russh::keys::{Algorithm, HashAlg, PublicKeyOrCertificate};
 use russh::{ChannelMsg, Disconnect, Preferred};
 use std::borrow::Cow;
@@ -35,16 +35,21 @@ impl Drop for Connection {
 }
 
 /// Algorithm preferences covering both modern servers and the head unit's OpenSSH 5.2 (SHA-1).
+///
+/// Fixed-group DH (`DH_G14_*`, `DH_G1_SHA1`) is placed ahead of `DH_GEX_*` because OpenSSH 5.2
+/// on QNX NBT Evo has no large `/etc/ssh/moduli` file and falls back to a 2048-bit (or smaller)
+/// prime during DH-GEX, which triggers `Key exchange init failed` against `russh`'s default
+/// 3072-bit GEX minimum.
 pub fn legacy_preferred() -> Preferred {
     Preferred {
         kex: Cow::Borrowed(&[
             russh::kex::CURVE25519,
             russh::kex::CURVE25519_PRE_RFC_8731,
-            russh::kex::DH_GEX_SHA256,
             russh::kex::DH_G14_SHA256,
-            russh::kex::DH_GEX_SHA1,
             russh::kex::DH_G14_SHA1,
             russh::kex::DH_G1_SHA1,
+            russh::kex::DH_GEX_SHA256,
+            russh::kex::DH_GEX_SHA1,
         ]),
         key: Cow::Borrowed(&[
             Algorithm::Ed25519,
@@ -68,12 +73,19 @@ pub fn legacy_preferred() -> Preferred {
     }
 }
 
+fn legacy_gex() -> GexParams {
+    // Lower the GEX floor from russh's default 3072 bits to 2048 bits (matching OpenSSH)
+    // in case a unit ever falls back to DH-GEX.
+    GexParams::for_client_config(2048, 2048, 8192).expect("valid 2048..=8192 GEX params")
+}
+
 fn client_config() -> Arc<Config> {
     Arc::new(Config {
         inactivity_timeout: None,
         keepalive_interval: Some(Duration::from_secs(10)),
         keepalive_max: 6,
         preferred: legacy_preferred(),
+        gex: legacy_gex(),
         ..Config::default()
     })
 }
@@ -148,11 +160,12 @@ pub fn probe_host_key(ip: Ipv4Addr) -> Result<String, String> {
             return Ok(fp.clone());
         }
     }
-    let detail = match connect_res {
-        Err(_) => "timed out".to_string(),
-        Ok(Err(e)) => e.to_string(),
-        Ok(Ok(_)) => "no host key was received".to_string(),
+    let (detail, log_detail) = match connect_res {
+        Err(_) => ("timed out".to_string(), "timed out".to_string()),
+        Ok(Err(e)) => (e.to_string(), format!("{e:?} ({e})")),
+        Ok(Ok(_)) => ("no host key was received".to_string(), "no host key was received".to_string()),
     };
+    crate::applog::line(&format!("probe host key {ip} (russh) failed: {log_detail}"));
     Err(format!("cannot reach {ip}:22 ({detail}). SSH may be closed: enable it with an unlock tool first"))
 }
 
@@ -199,6 +212,7 @@ pub fn connect(ip: Ipv4Addr, expected: &str, password: Option<&str>) -> Result<C
             if mismatch.lock().ok().and_then(|g| g.clone()).is_some() {
                 return Err("the host key changed since you confirmed it. Check the connection and retry".into());
             }
+            crate::applog::line(&format!("connect {ip} (russh) failed: {e:?} ({e})"));
             return Err(format!("cannot reach {ip}:22 ({e}). SSH may be closed: enable it with an unlock tool first"));
         }
         Err(_) => return Err(format!("timed out connecting to {ip}:22")),
@@ -305,9 +319,14 @@ mod tests {
         let p = legacy_preferred();
         assert!(p.kex.contains(&russh::kex::DH_G14_SHA1));
         assert!(p.kex.contains(&russh::kex::DH_G1_SHA1));
+        let pos = |k: &russh::kex::Name| p.kex.iter().position(|x| x == k).unwrap();
+        assert!(pos(&russh::kex::DH_G14_SHA1) < pos(&russh::kex::DH_GEX_SHA256));
+        assert!(pos(&russh::kex::DH_G1_SHA1) < pos(&russh::kex::DH_GEX_SHA256));
         assert!(p.key.contains(&Algorithm::Rsa { hash: None }));
         assert!(p.cipher.contains(&russh::cipher::AES_128_CBC));
         assert!(p.cipher.contains(&russh::cipher::TRIPLE_DES_CBC));
         assert!(p.mac.contains(&russh::mac::HMAC_SHA1));
+        let gex = legacy_gex();
+        assert_eq!(gex.min_group_size(), 2048);
     }
 }
