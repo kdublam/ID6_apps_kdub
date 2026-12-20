@@ -14,5 +14,6 @@ struct canvas {
 
 unsigned surface_tach(const struct surface_state *state);
 void surface_draw(struct canvas canvas, const struct surface_state *state);
+void surface_draw_themed(struct canvas canvas, const struct surface_state *state, unsigned theme, unsigned wallpaper);
 
 #endif

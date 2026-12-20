@@ -166,7 +166,7 @@ def native_release(font):
 
 def entry_release(entry, output, font):
     original = "    else\n        stop \"iDrive's app framework differs"
-    patched = "    elif [ \"${ENTRYNAV_EARLY_BETA:-0}\" = 1 ]; then\n        info \"Early beta: unverified framework pair; checking loader dependencies\"\n" + original
+    patched = "    elif [ \"${ENTRYNAV_EARLY_BETA:-0}\" = 1 ]; then\n        info \"Unverified framework pair; checking loader dependencies\"\n" + original
     output.mkdir(parents=True, exist_ok=True)
     sums = {}
     for path in sorted(entry.glob('*-armhf.tar')):

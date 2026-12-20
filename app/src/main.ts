@@ -28,7 +28,8 @@ const APPS: { id: string; name: string; text: string; dir: string }[] = [
   { id: "xdrive", name: "xDrive Control", text: "Experimental. Park with zero speed before switching AWD and RWD.", dir: "XDriveControl" },
   { id: "beamer", name: "BEAMer", text: "Parked exterior light show (pauses above 8 km/h).", dir: "BEAMer" },
   { id: "roadjet", name: "Road Jet", text: "Parked steering and pedal mini-game (pauses above 8 km/h).", dir: "RoadJet" },
-  { id: "appearance", name: "iDrive Appearance", text: "Snow, rain, factory/app palettes and restart control.", dir: "DeckAppearance" },
+  { id: "appearance", name: "iDrive Appearance", text: "Snow, rain, themes (Default, CarPlay Style, Frutiger, HUD Minimal), palettes and OnOff reset.", dir: "DeckAppearance" },
+  { id: "huddeck", name: "HUD-Deck", text: "F-series MOST HUD only (Tach1, shift light, rev range, speed/red-light cameras). Not for G-series or J29 Supra.", dir: "HUDDeck" },
 ];
 
 const STEPS = ["Prepare", "Connect", "Check", "Choose apps", "Backups", "Result"];
@@ -46,6 +47,8 @@ const state = {
   saved: "",
   op: "install" as "install" | "uninstall",
   selected: new Set<string>(["mhd", "boostdeck", "shiftdeck", "enginecodes"]),
+  available: new Set<string>(APPS.map((a) => a.id).filter((id) => id !== "huddeck")),
+  hudDeckAck: false,
   gateway: "",
   backups: null as Backup[] | null,
   progress: "",
@@ -111,11 +114,28 @@ function check() {
 
 function apps() {
   const removing = state.op === "uninstall";
-  const row = (a: (typeof APPS)[number], type: string) =>
-    `<label class="row"><input type="${type}" name="${type === "radio" ? "tune" : "app"}" data-app="${a.id}" ${state.selected.has(a.id) ? "checked" : ""}/> <span><b>${a.name}</b><br/><span class="hint">${a.text}</span></span></label>`;
+  const row = (a: (typeof APPS)[number], type: string) => {
+    const missing = !removing && !state.available.has(a.id);
+    const extra = missing
+      ? `<br/><span class="hint">Not bundled in <code>packages/</code> yet (compiled binaries are only in the upstream v0.8.0 release).</span>`
+      : "";
+    return `<label class="row"><input type="${type}" name="${type === "radio" ? "tune" : "app"}" data-app="${a.id}" ${state.selected.has(a.id) && !missing ? "checked" : ""} ${missing ? "disabled" : ""}/> <span><b>${a.name}</b><br/><span class="hint">${a.text}</span>${extra}</span></label>`;
+  };
   const tune = APPS.filter((a) => TUNING_IDS.has(a.id));
   const rest = APPS.filter((a) => !TUNING_IDS.has(a.id));
   const none = ![...TUNING_IDS].some((id) => state.selected.has(id));
+  const hudSelected = !removing && state.selected.has("huddeck");
+  const hudDisclaimer = hudSelected
+    ? `<div class="warn"><b>HUD-Deck disclaimer (MOST / F-series BMW only):</b>
+        <ul>
+          <li>Requires an optical <b>MOST HUDTerminal</b> cluster (82/00 or 82/02, e.g. F15, F30, 6WA/6WB).</li>
+          <li><b>Does not work on G-series BMWs or the J29 GR Supra</b> (Ethernet KOMBI / SOME/IP clusters have no MOST HUDTerminal; use <code>supra-native-hud</code> for J29 Supra).</li>
+          <li>Supported HUD surfaces vary by cluster. HUD-Deck runs a single HUD worker, gives factory navigation priority, and retires any older <code>HUDPlus</code>, <code>ShiftLight</code> or <code>ExtendedHUD</code> plugin.</li>
+        </ul>
+        <label class="row"><input type="checkbox" id="huddeck-ack" ${state.hudDeckAck ? "checked" : ""}/> I understand HUD-Deck is for MOST F-series HUDs only and does not support Ethernet KOMBI / J29 Supra.</label>
+      </div>`
+    : "";
+  const canApply = !state.busy && state.selected.size > 0 && (!hudSelected || state.hudDeckAck);
   return `<h2>Choose apps</h2>
     <label>Operation<select id="op"><option value="install" ${removing ? "" : "selected"}>Install</option><option value="uninstall" ${removing ? "selected" : ""}>Uninstall</option></select></label>
     <p class="hint">${removing
@@ -126,10 +146,11 @@ function apps() {
       <label class="row"><input type="radio" name="tune" data-app="none" ${none ? "checked" : ""}/> <span><b>No tuning suite</b></span></label>
       ${rest.map((a) => row(a, "checkbox")).join("")}`}
     </div>
+    ${hudDisclaimer}
     ${removing ? "" : `<label>Diagnostic gateway IP (optional, default 169.254.21.3)<input type="text" id="gateway" placeholder="169.254.21.3" value="${esc(state.gateway)}"/></label>`}
     <div class="actions">
       <button class="secondary" id="back">Back</button>
-      <button id="apply" ${state.busy || state.selected.size === 0 ? "disabled" : ""}>${state.pending === "apply" ? "Confirm: the car stays parked with iDrive awake" : removing ? "Uninstall selected apps" : "Install selected apps"}</button>
+      <button id="apply" ${canApply ? "" : "disabled"}>${state.pending === "apply" ? "Confirm: the car stays parked with iDrive awake" : removing ? "Uninstall selected apps" : "Install selected apps"}</button>
     </div>
     ${logPanel()}`;
 }
@@ -248,6 +269,13 @@ function bind() {
       state.enet = await invoke<Enet[]>("detect_enet");
       if (!state.head && state.enet[0]) state.head = state.enet[0].ip.replace(/\.\d+$/, ".");
     }
+    if (state.step === 2) {
+      const ids = await invoke<string[]>("available_apps");
+      state.available = new Set(ids);
+      for (const id of [...state.selected]) {
+        if (!state.available.has(id)) state.selected.delete(id);
+      }
+    }
     go(state.step + 1);
   });
   $("probe")?.addEventListener("click", () =>
@@ -306,6 +334,12 @@ function bind() {
   $("op")?.addEventListener("change", (e) => {
     state.op = (e.target as HTMLSelectElement).value as "install" | "uninstall";
     state.selected = new Set(state.op === "install" ? ["mhd", "boostdeck", "shiftdeck", "enginecodes"] : []);
+    state.hudDeckAck = false;
+    render();
+  });
+  $("huddeck-ack")?.addEventListener("change", (e) => {
+    state.hudDeckAck = (e.target as HTMLInputElement).checked;
+    state.pending = "";
     render();
   });
   $("gateway")?.addEventListener("input", (e) => (state.gateway = (e.target as HTMLInputElement).value));
@@ -316,7 +350,11 @@ function bind() {
         for (const t of TUNING_IDS) state.selected.delete(t);
         if (id !== "none") state.selected.add(id);
       } else if (el.checked) state.selected.add(id);
-      else state.selected.delete(id);
+      else {
+        state.selected.delete(id);
+        if (id === "huddeck") state.hudDeckAck = false;
+      }
+      state.pending = "";
       render();
     }));
   $("apply")?.addEventListener("click", async () => {

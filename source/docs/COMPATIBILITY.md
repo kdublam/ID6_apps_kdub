@@ -98,9 +98,11 @@ networkless QNX test image for each `007_*` revision using libraries from
 that firmware. These runs exercised the dynamic loader and each
 `pluginAppInfo` export. The desktop full-screen installer supports 800 × 480,
 960 × 480, 1280 × 480, 1440 × 540 and 1920 × 720. N18032I remains the
-reference firmware pair. Other pairs are offered as early beta.
+reference firmware pair. Other pairs can be installed with the reference build.
 
-## xDrive Control (experimental)
+## xDrive Control
+
+The DSC_10 profile (`0F1BD0`, F10/F15) can also read AWD/RWD status when the transfer case identifies as LMV `0F1480`. The existing transfer-case decoder is covered by host tests for this pairing. Control on this DSC awaits a verified vehicle measurement.
 
 The Status command reports whether DSC identification timed out, returned a UDS refusal, or identified an unsupported SGBD index. This distinguishes the missing replies in [issue #23](https://github.com/inotbarnacle/ID6_apps_prerelease/issues/23) from an identified 0F2100 in [issue #25](https://github.com/inotbarnacle/ID6_apps_prerelease/issues/25). Mode changes retain the stationary Park checks, with the engine off except on 0F1860. The write allowlist is 0F2510, 0F2850, and 0F1860 (F-series DSC_25). For 0F1860, `dsc_25.prg` defines 0xDBE1 as LMV_FUNKTION (1 active, 0 inactive for the current terminal 15 cycle). The worker first verifies the tested LMV 0F1480 transfer case. This LMV rejects 0xDB32 with NRC 31. The readback is the LMV target qualifier in 0x4002 byte 3 (`lmv_01.prg` STATUS_SOLLMOMENT): 0x20 applies the DSC target, 0x28 opens the clutch, 0x70 is rear-wheel drive. With the engine off, DSC_25 reports 0xDBE1 = 0 and the LMV reports 0x60 (fallback), so on 0F1860 the switch requires the engine running, stationary, and Park. The restore button also writes 0xDBE1 = 1 on 0F1860, as `dsc_25.prg` allows; the owner of the test car confirmed that it restores AWD, and an ignition cycle also restores AWD. On a 2018 F-series car, the write took more than 2 s to acknowledge; 0x4002 changed from 0x20 to 0x28, and front-axle actual torque (0x4003) stayed at its zero value up to 52 km/h. The immediate AWD restore is limited to 0F2850, as in the [upstream measurements and implementation](https://github.com/cauliflowermossgrape/idrive7-apps/blob/main/apps/live_adjustments/xdrive.js), and 0F1860.
 

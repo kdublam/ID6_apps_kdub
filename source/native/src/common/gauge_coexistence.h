@@ -51,14 +51,6 @@ static inline int gauge_active(unsigned port) {
     return 0;
 }
 
-static inline int native_android_auto_installed(void) {
-#ifdef __QNX__
-    return access("/opt/aa/nbt-aad", F_OK) == 0 ||
-        access("/opt/hmi/ID5/data/ro/Plugins/NbtAad/NbtAad.manifest", F_OK) == 0 ||
-        access("/var/opt/hmi/data/ID5/Plugins/NbtAad/NbtAad.manifest", F_OK) == 0;
-#else
-    return 0;
-#endif
-}
+
 
 #endif

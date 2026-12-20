@@ -13,7 +13,7 @@ input:not([type=checkbox]):not([type=radio]),select{background:#222426;border:1p
 fieldset{border:0;padding:0;margin:0;min-width:0}.mode-title{font-size:1.12rem;font-weight:640;margin:0 0 10px;padding:0}
 .catalog{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.stack{display:grid;gap:16px}
 .group{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#181a1c}.group h2{font-size:1rem;line-height:1.4;letter-spacing:-.015em;margin:0;padding:13px 17px;background:#222426;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.group h2:before{content:"";width:3px;height:15px;border-radius:2px;background:var(--accent)}
-.choice{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:12px;padding:11px 16px;cursor:pointer}.choice+.choice{border-top:1px solid #303235}.choice:has(input:checked){background:#2a2522}.choice:hover{background:#242629}.choice strong{display:block;font-weight:620;font-size:.99rem}.choice small{display:block;color:var(--dim);font-size:.85rem;line-height:1.42;margin-top:2px}.choice em{display:block;font-size:.82rem;color:#f4b589;font-style:normal;margin-top:4px}.choice input{margin:3px 0 0;width:17px;height:17px;accent-color:var(--accent)}.included{cursor:default}.tick{color:var(--accent);font-weight:bold}.resolution{max-width:31em;margin:0 0 12px}
+.choice{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:12px;padding:11px 16px;cursor:pointer}.choice+.choice{border-top:1px solid #303235}.choice:has(input:checked){background:#2a2522}.choice:hover{background:#242629}.choice strong{display:block;font-weight:620;font-size:.99rem}.choice small{display:block;color:var(--dim);font-size:.85rem;line-height:1.42;margin-top:2px}.choice em{display:block;font-size:.82rem;color:#f4b589;font-style:normal;margin-top:4px}.choice input{margin:3px 0 0;width:17px;height:17px;accent-color:var(--accent)}.selection-actions{margin:0 0 14px}.selection-actions button{padding:7px 12px;font-size:.86rem}.selection-actions span{color:var(--dim);margin-left:auto}.resolution{max-width:31em;margin:0 0 12px}
 details{border:1px solid var(--line);border-radius:8px;background:#191b1d;margin:19px 0 16px;padding:13px 16px}summary{cursor:pointer;font-weight:620}.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0 3px}
 .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}button{padding:10px 15px;border:1px solid #474a4d;border-radius:6px;background:#242629;color:#eeefec;font:inherit;font-weight:600;cursor:pointer}button:hover{border-color:#888b8d}.primary{background:var(--accent);border-color:var(--accent);color:#201810}#quit{margin-left:auto}.actions{border-top:1px solid var(--line);padding-top:16px}button:disabled{opacity:.48;cursor:default}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 dialog{width:min(31rem,calc(100% - 32px));border-radius:12px;border:1px solid #515457;padding:22px;background:#202224;color:inherit}dialog h2{margin:0 0 13px}dialog::backdrop{background:#090a0bce}code{display:block;overflow-wrap:anywhere;margin-bottom:14px}#status{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:16px}#status[data-error=true]{color:#f4a096}[hidden]{display:none!important}@media(max-width:690px){.catalog,.fields{grid-template-columns:1fr}.setup{gap:10px}.actions button{flex-grow:1}#quit{margin-left:0}}@media(prefers-reduced-motion:no-preference){button,.choice{transition:background .12s,border-color .12s}}
@@ -23,24 +23,22 @@ dialog{width:min(31rem,calc(100% - 32px));border-radius:12px;border:1px solid #5
 </style>
 <main>
 <header><div class="wordmark"><span class="mark" aria-hidden="true"></span>iDriveDeck</div>
-<h1>App installer</h1><p>Install vehicle menus and phone projection for your head unit.</p></header>
+<h1>App installer</h1><p>Install vehicle menus and CarPlayDeck for your head unit.</p></header>
 <form id="installer">
-<div class="setup"><label>Head unit<select id="platform"><option value="nbt">NBT Evo (iDrive 6)</option><option value="entry">EntryNav2 (early beta)</option></select></label>
-<label>Operation<select id="operation"><option value="install">Install menus</option><option value="uninstall">Uninstall menus</option><option value="fullscreen">Install full-screen apps</option><option value="remove-fullscreen">Uninstall full-screen apps</option><option value="projection">Phone projection</option></select></label></div>
+<div class="setup"><label>Head unit<select id="platform"><option value="nbt">NBT Evo (iDrive 6)</option><option value="entry">EntryNav2</option></select></label>
+<label>Operation<select id="operation"><option value="fullscreen">Install full-screen apps</option><option value="install">Install EntryNav2 native menus</option><option value="uninstall">Uninstall menus</option><option value="remove-fullscreen">Uninstall full-screen apps</option><option value="projection">CarPlayDeck</option></select></label></div>
 <p class="selection-note" id="selection-note"></p>
+<div class="row selection-actions" id="selection-actions"><button type="button" id="select-all">Select all</button><button type="button" id="clear-all">Clear all</button><span id="selection-count" aria-live="polite"></span></div>
 <fieldset id="install-menus"><legend class="mode-title">Menus to install</legend><div id="install-catalog"></div></fieldset>
 <fieldset id="remove-menus" hidden disabled><legend class="mode-title">Menus to uninstall</legend><div id="remove-catalog"></div></fieldset>
 <fieldset id="entry-menus" hidden disabled><legend class="mode-title">EntryNav2 menus</legend>
 <label class="resolution">Display resolution<select id="entry-resolution"><option value="">Automatic</option><option value="1280x480">1280 × 480</option><option value="800x480">800 × 480</option></select></label><div id="entry-catalog"></div></fieldset>
-<fieldset id="fullscreen-menus" hidden disabled><legend class="mode-title">Full-screen apps</legend><fieldset id="full-companions"><div id="full-catalog"></div></fieldset></fieldset>
-<fieldset id="projection" hidden disabled><legend class="mode-title">Phone projection</legend>
+<fieldset id="fullscreen-menus" hidden disabled><legend class="mode-title">Full-screen apps</legend><div id="full-catalog"></div></fieldset>
+<fieldset id="full-remove-menus" hidden disabled><legend class="mode-title">Full-screen apps to uninstall</legend><div id="full-remove-catalog"></div></fieldset>
+<fieldset id="projection" hidden disabled><legend class="mode-title">CarPlayDeck</legend>
 <div class="group" id="evo-projection"><h2>NBT Evo · iDrive 6</h2>
-<label class="choice"><input type="radio" name="phone" value="android-usb" checked><span><strong>Wired Android Auto</strong><small>Install the signed package using the NBTApps agent and select USB mode. Connect a phone to the car’s data USB port.</small></span></label>
-<label class="choice"><input type="radio" name="phone" value="carplay-hud"><span><strong>CarPlayDeck · navigation in HUD</strong><small>Show CarPlay turns on a compatible cluster and head-up display. CarPlayDeck opens under Media/Radio. Requires working CarPlay.</small></span></label>
-<label class="choice"><input type="radio" name="phone" value="wired-carplay"><span><strong>Wired Apple CarPlay</strong><small>Use the factory receiver over USB. Requires active factory CarPlay and a paired iPhone. Starts automatically after iDrive restarts. Includes PCM audio. Vehicle evidence is from NBTevo_N18032I.</small></span></label></div>
-<p id="no-projection" hidden>No compatible wired projection or CarPlay HUD package is available here for EntryNav or EntryNav2.</p>
-<p class="hint" id="android-other">Without the NBTApps agent, use the <a href="https://turbocode.shop/nbt-evo-android-auto/" target="_blank" rel="noopener noreferrer">standalone Android Auto installer</a>. Select Android Auto over USB in the app settings.</p>
-<p class="hint" id="wired-source" hidden><button type="submit" id="remove-wired">Uninstall wired CarPlay</button></p>
+<label class="choice"><input type="radio" name="phone" value="carplay-hud" checked><span><strong>CarPlayDeck</strong><small>Show CarPlay directions on a compatible cluster and head-up display. CarPlayDeck opens under Media/Radio. Requires working CarPlay.</small></span></label></div>
+<p id="no-projection" hidden>CarPlayDeck is unavailable here for EntryNav or EntryNav2.</p>
 </fieldset>
 <details id="connection">
 <summary>Connection settings</summary>
@@ -74,6 +72,7 @@ const catalog = [
   ['Driver instruments', [
     ['BoostDeck','BoostDeck','Configure nine live gauges for boost, temperatures and engine data.'],
     ['ShiftDeck','ShiftDeck','See engine RPM, gear and the shift target you set.'],
+    ['HUDDeck','HUD-Deck','Factory HUD tachometer (Tach1), shift lights and red light / speed camera alerts. NBT Evo with compatible HUD.'],
     ['LaunchDeck','LaunchDeck','Time acceleration runs and review recorded results.'],
     ['WarmDeck','WarmDeck','Track oil, coolant and transmission warm-up.'],
     ['SportDeck','SportDeck','View power, torque and a two-axis G-meter.'],
@@ -81,56 +80,44 @@ const catalog = [
   ['Vehicle tools', [
     ['EngineCodes','Engine Fault Codes','Read engine fault codes and their descriptions.'],
     ['DPFDeck','DPFDeck','Check diesel particulate filter loading and regeneration status.'],
-    ['XDriveControl','xDrive Control','Select supported drivetrain modes on compatible DSC units. Experimental.'],
+    ['XDriveControl','xDrive Control','Select supported drivetrain modes on compatible DSC units.'],
     ['BEAMer','BEAMer','Select exterior lighting patterns.'],
     ['ExhaustFlap','Standalone Exhaust Flap','Remove the legacy exhaust flap control.'],
     ['ID6LibraryLab','ID6 App Updates','Apply signed iDriveDeck updates from a USB drive.']]],
-  ['Tuning suite', [
+  ['Tuning suites', [
     ['MhdMaps','MHD+ Suite','Switch MHD maps and access exhaust flap and max cooling controls.'],
     ['Bootmod3Suite','bootmod3 Suite','Switch BM3 maps and adjust supported tuning options.'],
-    ['MgFlasher','MG Flasher','Access map switching and MG Flasher controls.'],
-    ['','No tuning suite','Install the selected standalone menus.']]],
+    ['MgFlasher','MG Flasher','Access map switching and MG Flasher controls.']]],
+  ['CarPlayDeck', [['CarPlayDeck','CarPlayDeck','Show CarPlay navigation directions in the HUD and compatible cluster. Requires activated CarPlay. EntryNav2 requires the optical MOST HUD.']]],
   ['Appearance', [
-    ['DeckAppearance','iDrive Appearance','Choose factory and iDriveDeck accents, snow and rain.','Required to change other menus’ colors.']]],
+    ['DeckAppearance','iDrive Appearance','Choose themes, wallpapers, factory and iDriveDeck accents, snow and rain.','Required to change other menus’ colors and themes.']]],
   ['Driving games', [['RoadJet','Road Jet','Pilot the jet with the accelerator and supported steering input.']]]
 ];
-const entryApps = new Set(['BoostDeck','ShiftDeck','LaunchDeck','WarmDeck','HybridDeck','EngineCodes','MhdMaps','Bootmod3Suite','MgFlasher','XDriveControl','BEAMer','RoadJet']);
-const fullIncluded = new Set(['BoostDeck','ShiftDeck','LaunchDeck','WarmDeck','EngineCodes','BEAMer','RoadJet','ID6LibraryLab']);
+const entryApps = new Set(['BoostDeck','ShiftDeck','LaunchDeck','WarmDeck','HybridDeck','EngineCodes','MhdMaps','Bootmod3Suite','MgFlasher','XDriveControl','BEAMer','RoadJet','CarPlayDeck']);
+const defaultFullApps = new Set(['BoostDeck','ShiftDeck','LaunchDeck','WarmDeck','EngineCodes','BEAMer','RoadJet','MhdMaps','ID6LibraryLab']);
 function buildCatalog(mode, entryRemove = false) {
   const columns = [document.createElement('div'),document.createElement('div')];
   columns.forEach(c => c.className = 'stack');
+  const full = mode === 'full' || mode === 'full-remove';
+  const removing = mode === 'remove' || mode === 'full-remove' || entryRemove;
   for (const [section, rows] of catalog) {
     const box = document.createElement('section');
     box.className = 'group';
     const title = document.createElement('h2');
     title.textContent = section;
     box.append(title);
-    const tuning = section === 'Tuning suite';
     for (const [id, name, description, note] of rows) {
-      if (mode === 'entry' && !entryApps.has(id) && !(id === '' && !entryRemove)) continue;
-      if (id === 'ExhaustFlap' && mode !== 'remove' || id === 'ID6LibraryLab' && mode !== 'full') continue;
-      if (id === '' && (mode === 'remove' || mode === 'full' || entryRemove)) continue;
-      const included = mode === 'full' && fullIncluded.has(id);
-      const row = document.createElement(included ? 'div' : 'label');
-      row.className = included ? 'choice included' : 'choice';
-      if (included) {
-        const checkmark = document.createElement('span');
-        checkmark.className = 'tick';
-        checkmark.textContent = '✓';
-        checkmark.setAttribute('aria-label', 'Included');
-        row.append(checkmark);
-      } else {
-        const input = document.createElement('input');
-        const radio = tuning && mode !== 'remove' && !entryRemove;
-        input.type = radio ? 'radio' : 'checkbox';
-        input.name = mode === 'full' ? (radio ? 'fullTuning' : 'fullApp') :
-          mode === 'entry' ? (radio ? 'entryTuning' : 'entryApp') :
-          mode === 'remove' ? 'remove' : radio ? 'tuning' : 'apps';
-        input.value = mode === 'full' && id === 'MhdMaps' ? '' : id;
-        input.checked = mode === 'full' ? id === 'MhdMaps' :
-          mode !== 'remove' && !entryRemove && ['BoostDeck','ShiftDeck','EngineCodes',''].includes(id);
-        row.append(input);
-      }
+      if (mode === 'entry' && !entryApps.has(id)) continue;
+      if (id === 'CarPlayDeck' && !full && mode !== 'entry') continue;
+      if (id === 'ExhaustFlap' && mode !== 'remove' || id === 'ID6LibraryLab' && !full) continue;
+      const row = document.createElement('label');
+      row.className = 'choice';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.name = full ? 'fullApp' : mode === 'entry' ? 'entryApp' : removing ? 'remove' : 'apps';
+      input.value = id;
+      input.checked = !removing && (full ? defaultFullApps.has(id) : ['BoostDeck','ShiftDeck','EngineCodes'].includes(id));
+      row.append(input);
       const copy = document.createElement('span'), heading = document.createElement('strong'), detail = document.createElement('small');
       heading.textContent = name;
       detail.textContent = description;
@@ -145,24 +132,35 @@ function buildCatalog(mode, entryRemove = false) {
   target.className = 'catalog';
   target.replaceChildren(...columns);
 }
-for (const mode of ['install','remove','full']) buildCatalog(mode);
+for (const mode of ['install','remove','full','full-remove']) buildCatalog(mode);
+function activeChoices() {
+  return [...form.querySelectorAll('fieldset:not([disabled]) input[type="checkbox"]')].filter(input => !input.closest('fieldset[disabled]'));
+}
+function updateCount() {
+  const choices = activeChoices();
+  byID('selection-count').textContent = `${choices.filter(input => input.checked).length} of ${choices.length} selected`;
+}
+for (const [id, checked] of [['select-all',true],['clear-all',false]]) {
+  byID(id).addEventListener('click', () => { for (const input of activeChoices()) input.checked = checked; updateCount(); });
+}
+form.addEventListener('change', updateCount);
 let lastEntryMode;
 function updateOperation() {
   const entry = platform.value === 'entry';
-  for (const option of operation.options) option.disabled = entry && !['install', 'uninstall', 'projection'].includes(option.value);
-  if (operation.selectedOptions[0].disabled) operation.value = 'install';
+  for (const option of operation.options) option.disabled = entry ? !['install', 'uninstall'].includes(option.value) : option.value === 'install';
+  if (operation.selectedOptions[0].disabled) operation.value = entry ? 'install' : 'fullscreen';
   const projection = operation.value === 'projection';
   const removing = operation.value === 'uninstall' || operation.value === 'remove-fullscreen';
   const full = operation.value === 'fullscreen' || operation.value === 'remove-fullscreen';
   if (entry && lastEntryMode !== removing) { buildCatalog('entry',removing); lastEntryMode = removing; }
-  byID('selection-note').textContent = projection ? '' : removing ? (full ? 'Remove all full-screen menus. The installer backs up the installed files.' : 'Select the menus to move to a backup on the head unit.') :
-    (full ? 'Checked instruments are included. Choose a tuning suite and any optional menus.' :
-     entry ? 'Choose the menus to install on your EntryNav2 head unit.' : 'Select every menu you want to keep. Installing replaces the previous iDriveDeck menu set.');
+  byID('selection-note').textContent = projection ? '' : removing ? 'Select the menus to move to a backup on the head unit.' :
+    'Select each menu you want. Unchecked vehicle menus are backed up and removed during installation. CarPlayDeck is managed separately when selected.';
+  byID('selection-actions').hidden = projection;
   byID('install-menus').hidden = byID('install-menus').disabled = projection || removing || entry || full;
   byID('remove-menus').hidden = byID('remove-menus').disabled = !removing || entry || full;
   byID('entry-menus').hidden = byID('entry-menus').disabled = projection || !entry;
-  byID('fullscreen-menus').hidden = byID('fullscreen-menus').disabled = !full;
-  byID('full-companions').hidden = byID('full-companions').disabled = removing;
+  byID('fullscreen-menus').hidden = byID('fullscreen-menus').disabled = !full || removing;
+  byID('full-remove-menus').hidden = byID('full-remove-menus').disabled = !full || !removing;
   byID('entry-password-label').hidden = !entry;
   byID('entry-password-label').style.display = entry ? '' : 'none';
   byID('entry-password').disabled = !entry;
@@ -172,17 +170,15 @@ function updateOperation() {
   if (entry) byID('adapter').value = 'enet';
   const phone = document.querySelector('input[name="phone"]:checked').value;
   const agent = projection && !entry;
-  const reference = agent && phone === 'wired-carplay';
   byID('projection').hidden = byID('projection').disabled = !projection;
   byID('evo-projection').hidden = !agent;
   byID('no-projection').hidden = !entry;
-  byID('android-other').hidden = !(agent && phone === 'android-usb');
-  byID('wired-source').hidden = !reference;
   byID('connection').hidden = projection && !agent;
   install.hidden = projection && entry;
   check.hidden = check.disabled = removing || (projection && !agent);
   check.textContent = 'Check compatibility';
-  install.textContent = projection ? (phone === 'wired-carplay' ? 'Install wired CarPlay' : phone === 'carplay-hud' ? 'Install CarPlayDeck' : 'Install wired Android Auto') : removing ? 'Uninstall selected menus' : full ? 'Install full-screen apps' : 'Install selected menus';
+  install.textContent = projection ? 'Install CarPlayDeck' : removing ? 'Uninstall selected menus' : 'Install selected menus';
+  updateCount();
 }
 operation.addEventListener('change', updateOperation);
 byID('projection').addEventListener('change', updateOperation);
@@ -205,8 +201,8 @@ async function run(request) {
   check.disabled = true;
   install.disabled = true;
   quit.disabled = true;
-  operation.disabled = platform.disabled = byID('remove-wired').disabled = true;
-  const progress = request.Projection ? 'Checking the head unit and verifying the projection package…' :
+  operation.disabled = platform.disabled = true;
+  const progress = request.Projection ? 'Checking the head unit and verifying CarPlayDeck…' :
     request.Uninstall ? 'Moving selected menus to backup…' :
     request.CheckOnly ? 'Checking compatibility…' : 'Checking iDrive and installing selected menus…';
   report(request.Head ? progress : 'Finding iDrive on the adapter…');
@@ -224,7 +220,7 @@ async function run(request) {
   } catch (error) {
     report(error.message, true);
   } finally {
-    operation.disabled = platform.disabled = byID('remove-wired').disabled = false;
+    operation.disabled = platform.disabled = false;
     updateOperation();
     install.disabled = false;
     quit.disabled = false;
@@ -240,13 +236,11 @@ form.addEventListener('submit', event => {
   if (operation.value === 'projection') {
       const phone = fields.get('phone');
     if (entry) return;
-    return run({Platform: platform.value, Projection: phone, CheckOnly: checkOnly, Uninstall: event.submitter === byID('remove-wired'), Head: byID('head').value,
+    return run({Platform: platform.value, Projection: phone, CheckOnly: checkOnly, Head: byID('head').value,
       Gateway: byID('gateway').value, WiFi: byID('adapter').value === 'wifi'});
   }
   const apps = full ? fields.getAll('fullApp') : fields.getAll(entry ? 'entryApp' : removing ? 'remove' : 'apps');
-  const tuning = fields.get(full ? 'fullTuning' : entry ? 'entryTuning' : 'tuning');
-  if (tuning) apps.push(tuning);
-  if (!full && !apps.length) return report('Choose at least one menu.', true);
+  if (!apps.length) return report('Choose at least one menu.', true);
   if (entry && (!byID('head').value.trim() || !byID('entry-password').value)) return report('Enter the EntryNav2 head-unit IP and SSH password.', true);
   run({Platform: platform.value, Apps: apps, Head: byID('head').value, Gateway: byID('gateway').value,
        Version: entry ? '' : byID('version').value, DisplayResolution: byID(entry ? 'entry-resolution' : 'resolution').value,

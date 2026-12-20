@@ -1,0 +1,6 @@
+# country Brunei
+# iso BN
+# date 2026-12-19
+# lat lon limit direction kind
+4.873410 114.916799 0 -1 1
+4.876512 114.920402 0 -1 1

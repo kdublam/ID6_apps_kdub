@@ -38,7 +38,7 @@
 #define MAX_PAIRS 64
 #define PANEL_MASK 31u
 
-enum install_mode { update_installed, install_new };
+enum install_mode { update_installed, install_new, install_fullscreen };
 enum staged_action { leave_unchanged, replace_existing, add_missing };
 
 /* These IDs are part of the signed file format. Append new IDs at the end. */
@@ -61,7 +61,23 @@ static const struct app {
     {"RoadJet", "road-jet-qnx", 1, NULL, 1},
     {"LaunchDeck", "shift-deck-qnx", 1, NULL, 1},
     {"WarmDeck", "warmdeck-collector-qnx", 1, NULL, 1},
+    {"ID6FullBoostDeck", NULL, 1, NULL, 1},
+    {"ID6FullShiftDeck", NULL, 1, NULL, 1},
+    {"ID6FullMhdMaps", NULL, 1, NULL, 1},
+    {"ID6FullEngineCodes", NULL, 1, NULL, 1},
+    {"ID6FullRoadJet", NULL, 1, NULL, 1},
+    {"ID6FullBEAMer", NULL, 1, NULL, 1},
+    {"ID6FullLaunchDeck", NULL, 1, NULL, 1},
+    {"ID6FullWarmDeck", NULL, 1, NULL, 1},
+    {"ID6FullBootmod3Suite", "bootmod3-qnx", 1, NULL, 1},
+    {"ID6FullMgFlasher", "mgflasher-qnx", 1, NULL, 1},
+    {"ID6FullXDriveControl", "xdrive-control-qnx", 1, NULL, 1},
+    {"ID6FullHybridDeck", "hybriddeck-collector-qnx", 1, NULL, 1},
+    {"ID6FullSportDeck", "sportdeck-collector-qnx", 1, NULL, 1},
+    {"ID6FullDPFDeck", "dpfdeck-collector-qnx", 1, NULL, 1},
+    {"ID6FullDeckAppearance", "deck-snow-qnx", 1, "deck-accent-qnx", 1},
 };
+#define FIRST_FULLSCREEN 12u
 #define APP_COUNT (sizeof apps / sizeof apps[0])
 
 static const char *const panels[] = {"800x480\n", "960x480\n", "1280x480\n", "1440x540\n", "1920x720\n"};
@@ -71,8 +87,8 @@ static unsigned filenames(const struct app *app, char names[6][64]) {
     snprintf(names[0], 64, "%s.manifest", app->name);
     snprintf(names[1], 64, "%s.xml", app->name);
     snprintf(names[2], 64, "lib%s.so", app->name);
-    snprintf(names[3], 64, "%s", app->worker);
-    unsigned count = 4;
+    unsigned count = 3;
+    if (app->worker) snprintf(names[count++], 64, "%s", app->worker);
     if (app->extra_worker) snprintf(names[count++], 64, "%s", app->extra_worker);
     if (app->images) snprintf(names[count++], 64, "%s_ALL_Images.zip", app->name);
     return count;
@@ -249,11 +265,13 @@ static int older_version(const char *live, uint32_t version) {
     return ok ? previous < version : -1;
 }
 
-static int stage_settings(const char *live, const char *stage, uint32_t version) {
+static int stage_settings(const char *live, const char *stage, uint32_t version, int full) {
     char path[PATH_SIZE];
     struct stat st;
     snprintf(path, sizeof path, "%s/gateway-ip.txt", live);
     FILE *source = read_regular(path, &st);
+    if (!source && errno == ENOENT && full)
+        source = read_regular(UPDATER "/gateway-ip.txt", &st);
     if (!source && errno != ENOENT) return 0;
     if (source) {
         snprintf(path, sizeof path, "%s/gateway-ip.txt", stage);
@@ -283,7 +301,8 @@ static int stage_entry(FILE *bundle, long end, unsigned app_id, const char *stag
         }
         char path[PATH_SIZE];
         snprintf(path, sizeof path, "%s/%s", stage, names[i]);
-        const mode_t mode = i == 3 || (i == 4 && app->extra_worker) ? 0755 : 0644;
+        const mode_t mode = (app->worker && !strcmp(names[i], app->worker)) ||
+                            (app->extra_worker && !strcmp(names[i], app->extra_worker)) ? 0755 : 0644;
         FILE *file = create_file(path, mode);
         if (!file || !finish_file(file, copy_bytes(bundle, file, size))) return 0;
     }
@@ -364,8 +383,9 @@ static const char *apply(FILE *file, long end, const char *tx, enum install_mode
     const char *invalid = "The USB update has an invalid format.";
     char magic[8];
     uint32_t version, pair_count;
-    if (fread(magic, 1, sizeof magic, file) != sizeof magic ||
-        memcmp(magic, "ID6UPD1\n", sizeof magic) != 0 ||
+    if (fread(magic, 1, sizeof magic, file) != sizeof magic) return invalid;
+    const int full = memcmp(magic,"ID6UPD2\n",sizeof magic)==0;
+    if ((!full && memcmp(magic, "ID6UPD1\n", sizeof magic) != 0) ||
         !read_number(file, &version) || !version ||
         !read_number(file, &pair_count) || !pair_count || pair_count > MAX_PAIRS)
         return invalid;
@@ -380,6 +400,13 @@ static const char *apply(FILE *file, long end, const char *tx, enum install_mode
         if (memcmp(actual, candidate, sizeof actual) == 0) match = 1;
     }
     if (!match) return "This update does not support your iDrive firmware.";
+    if (mode == install_fullscreen && !full) return "Use a full-screen USB app package.";
+    if (mode == install_new && full) return "Use the full-screen install option.";
+    if (full) {
+        if (fread(candidate,1,32,file)!=32) return invalid;
+        if (!framework_hash(UPDATER "/id6-library-fullscreen-qnx",actual) || memcmp(candidate,actual,32))
+            return "This package needs a matching full-screen library.";
+    }
 
     const unsigned panel = get_panel();
     if (!panel) return "Display profile missing. Restage the Library.";
@@ -389,6 +416,7 @@ static const char *apply(FILE *file, long end, const char *tx, enum install_mode
     while ((offset = ftell(file)) >= 0 && offset < end) {
         uint32_t id, mask;
         if (!read_number(file, &id) || id >= APP_COUNT || !read_number(file, &mask) ||
+            (full ? id<FIRST_FULLSCREEN : id>=FIRST_FULLSCREEN) ||
             !mask || (mask & ~PANEL_MASK) || (seen[id] & mask))
             return invalid;
         seen[id] |= mask;
@@ -398,11 +426,11 @@ static const char *apply(FILE *file, long end, const char *tx, enum install_mode
             app_paths(tx, id, live, stage, backup);
             const int present = installed(&apps[id], live);
             if (present < 0) return "An app directory could not be checked.";
-            const int eligible = mode == install_new ? present == 0 :
+            const int eligible = mode != update_installed ? present == 0 :
                                  present == 1 ? older_version(live, version) : 0;
             if (eligible < 0) return "An installed app could not be checked.";
             if (eligible) {
-                if (mkdir(stage, 0755) != 0 || !stage_settings(live, stage, version))
+                if (mkdir(stage, 0755) != 0 || !stage_settings(live, stage, version, full))
                     return "Could not prepare app files. Check free space and try again.";
                 target = stage;
                 staged[id] = present ? replace_existing : add_missing;
@@ -413,7 +441,7 @@ static const char *apply(FILE *file, long end, const char *tx, enum install_mode
             return "Could not stage the update. Check free space and the update file.";
     }
     if (offset != end) return invalid;
-    if (!*count) return mode == install_new ? "No supported new apps in this package." :
+    if (!*count) return mode != update_installed ? "No supported new apps in this package." :
                                               "No matching installed apps need this update.";
 
     const int published = publish(tx, staged);
@@ -498,12 +526,13 @@ int main(int argc, char **argv) {
     enum install_mode mode;
     if (!strcmp(argv[1], "--update")) mode = update_installed;
     else if (!strcmp(argv[1], "--install-new")) mode = install_new;
+    else if (!strcmp(argv[1], "--install-fullscreen")) mode = install_fullscreen;
     else return 2;
     umask(022);
     int count = 0;
     const char *result = update(mode, &count);
     if (result) puts(result);
-    else printf("%s %d %s. Restart iDrive.\n", mode == install_new ? "Installed" : "Updated",
+    else printf("%s %d %s. Restart iDrive.\n", mode != update_installed ? "Installed" : "Updated",
                 count, count == 1 ? "app" : "apps");
     return result != NULL;
 }

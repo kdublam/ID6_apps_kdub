@@ -1,0 +1,5 @@
+# country Bangladesh
+# iso BD
+# date 2026-12-19
+# lat lon limit direction kind
+24.300627 89.101604 0 -1 1

@@ -87,7 +87,7 @@ func selectEntryRelease(r remoteRunner) (string, string, error) {
 			return profile.Version, observed, nil
 		}
 	}
-	return entryRelease, "Early beta fallback payload. Menu loading and vehicle functions need validation.\n" + observed, nil
+	return entryRelease, "Reference fallback payload. Menu loading and vehicle functions need validation.\n" + observed, nil
 }
 
 func entryNav(r remoteRunner, in request, selected []entryMenu, kernel []byte) (outcome, error) {
@@ -114,6 +114,10 @@ func entryNav(r remoteRunner, in request, selected []entryMenu, kernel []byte) (
 	if in.DisplayResolution == "" {
 		output, _ := r.run("fbset -s 2>/dev/null || cat /sys/class/graphics/fb0/modes", nil, 2048)
 		size = parsePanel(framebuffer, output)
+		if !size.supported() {
+			output, _ = r.run("cat /sys/class/drm/card0-*/modes 2>/dev/null", nil, 2048)
+			size = parsePanel(framebuffer, output)
+		}
 		if size.supported() {
 			display = size.String() + " (detected)"
 		} else {
@@ -123,11 +127,6 @@ func entryNav(r remoteRunner, in request, selected []entryMenu, kernel []byte) (
 	}
 	if !size.supported() {
 		return outcome{}, errors.New("Choose Automatic or a landscape display resolution.")
-	}
-	width := size.layoutWidth()
-	compact := width == (panel{800, 480}).layoutWidth()
-	if compact {
-		folder += "800x480/"
 	}
 	data, err := bundled.ReadFile(folder + "SHA256.json")
 	if err != nil {
@@ -163,8 +162,8 @@ func entryNav(r remoteRunner, in request, selected []entryMenu, kernel []byte) (
 		if err != nil || digest(archive) != hashes[filename] {
 			return outcome{}, fmt.Errorf("EntryNav2 archive failed verification for %s.", app.name)
 		}
-		if !compact && width < wideLayoutWidth {
-			archive, err = fitEntryArchive(archive, width)
+		if size != (panel{1280, 480}) {
+			archive, err = fitEntryArchive(archive, size)
 			if err != nil {
 				return outcome{}, fmt.Errorf("could not fit %s to %s: %w", app.name, size, err)
 			}
@@ -217,7 +216,7 @@ func entryNav(r remoteRunner, in request, selected []entryMenu, kernel []byte) (
 				strings.Join(completed, ", "), app.name, err, strings.TrimSpace(string(report)), backup)
 		}
 	}
-	message := "EntryNav2 early beta installed: " + strings.Join(completed, ", ") + ". Layout: " + display + ". Restart iDrive while parked."
+	message := "EntryNav2 installed: " + strings.Join(completed, ", ") + ". Layout: " + display + ". Restart iDrive while parked."
 	if len(previouslyInstalled) != 0 {
 		message += " Backup on head unit: " + backup
 	}

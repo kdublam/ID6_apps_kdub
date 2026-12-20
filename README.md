@@ -1,34 +1,39 @@
 # iDriveDeck
+if not using OBD with gauges, allow 5 seconds for fallback to initiate and gauges to load!!!
 
 Vehicle gauges, tuning controls, diagnostics, and more under **My Vehicle** on BMW NBT Evo ID6 and EntryNav2.
 
-[Download v0.7.20 for macOS or Windows](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.7.20) · [Installation guide](Installer.md) · [Change notes](CHANGELOG.md)
+Videos of the latest update can be found on Instagram at [@b58devkev](https://www.instagram.com/b58devkev/).
+
+[Download v0.8.0 for macOS or Windows](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.8.0) · [Installation guide](Installer.md) · [Change notes](CHANGELOG.md)
 
 ## NBT Evo ID6
 
-Choose **NBT Evo** in the desktop installer. **Install** gives you the standard iDrive menus. **Install full-screen apps** gives each app its own entry under **My Vehicle**. Open an entry to go directly to its full-screen dashboard. Turn the iDrive knob to highlight a control and press it to select.
+Choose **NBT Evo** in the desktop installer. **Install full-screen apps** gives each app its own entry under **My Vehicle**. Open an entry to go directly to its full-screen dashboard. Turn the iDrive knob to highlight a control and press it to select.
 
-Full-screen mode detects 800 × 480, 960 × 480, 1280 × 480, 1440 × 540 or 1920 × 720 and uses the matching layout. The bundle includes BoostDeck, ShiftDeck, WarmDeck, LaunchDeck, Engine Fault Codes, Road Jet, BEAMer and your choice of MHD+ Suite, Bootmod3 Suite, or MG Flasher. HybridDeck, experimental xDrive Control, iDrive Appearance, SportDeck, and DPFDeck are optional.
+Full-screen mode detects 800 × 480, 960 × 480, 1280 × 480, 1440 × 540 or 1920 × 720 and uses the matching layout. The bundle includes BoostDeck, ShiftDeck, WarmDeck, LaunchDeck, Engine Fault Codes, Road Jet, BEAMer and your choice of MHD+ Suite, Bootmod3 Suite, or MG Flasher. HybridDeck, xDrive Control, iDrive Appearance, SportDeck, and DPFDeck are optional.
+
+Full-screen NBT Evo gauges use three data sources where available. Automatic diagnostic fallback uses Ethernet (HSFZ) and MOST. BMW Car Data Service supplies available RPM, road speed, oil and coolant temperatures, torque, acceleration and hybrid battery charge when diagnostics do not provide them. Supported readings depend on the app and vehicle.
 
 ### New NBT Evo apps and phone options
 
-- **iDrive Appearance** controls snow and rain across iDrive menus and has separate 20-color palettes for the factory UI and iDriveDeck. Install it to change the shared app accent. Its parent menu includes **Restart iDrive**.
+- **iDrive Appearance** controls snow and rain across iDrive menus and has separate 20-color palettes for the factory UI and iDriveDeck. Install it to change the shared app accent. Choose from Default, CarPlay Style, Frutiger and HUD Minimal themes. Its parent menu includes **Restart iDrive**.
 - **SportDeck** displays vehicle performance data, including a G-force plot. Available readouts depend on the vehicle.
 - **DPFDeck** displays particulate-filter readings and regeneration status on supported diesel engines.
-- **Wired CarPlay** requires activated factory CarPlay and a paired iPhone. Restart iDrive after installation, then plug into the data USB port. The USB service starts automatically.
-- **Wired Android Auto** selects USB mode through the NBTApps agent. **CarPlayDeck** adds CarPlay navigation settings under **Media/Radio** for compatible clusters and head-up displays.
+- **HUD-Deck** adds a configurable factory HUD tachometer (Tach1), gear, shift indicators and country-selectable red light and speed camera alerts. The app selects a HUD renderer automatically for compatible F-series NBT Evo vehicles.
+- **CarPlayDeck** adds CarPlay navigation settings for compatible MOST and Ethernet clusters and head-up displays, with cluster maps or extended guidance on matching NBT Evo firmware, and optical MOST guidance on compatible EntryNav2 systems.
 
-## EntryNav2 (early beta)
+## EntryNav2
 
-The same macOS and Windows installer now includes 12 native EntryNav2 menus. Choose **EntryNav2 (early beta)** and enter the head unit IP and its existing SSH password over wired ENET. The installer selects matching builds for W2408C1R, Q2051B1R and C1643D1R, with a beta fallback for unrecognized framework pairs. EntryNav2 uses the native iDrive view under **My Vehicle** on 1280 × 480 or 6.5-inch 800 × 480 displays. Select the panel size in the installer.
+The same macOS and Windows installer now includes 12 native EntryNav2 menus. Choose **EntryNav2** and enter the head unit IP and its existing SSH password over wired ENET. The installer selects matching builds for W2408C1R, Q2051B1R and C1643D1R, with a reference fallback for unrecognized framework pairs. The native layouts under **My Vehicle** automatically fit the detected display. The 1280 × 480, 800 × 480 and 1440 × 540 layouts use the measured native app area and corresponding panel estimates.
 
-The available apps include BoostDeck, ShiftDeck, WarmDeck, LaunchDeck, HybridDeck, Engine Fault Codes, Road Jet, BEAMer, MHD+ Suite, Bootmod3 Suite, MG Flasher, and experimental xDrive Control. Vehicle data and tuning functions depend on the corresponding ECU and tune.
+The available apps include BoostDeck, ShiftDeck, WarmDeck, LaunchDeck, HybridDeck, Engine Fault Codes, Road Jet, BEAMer, MHD+ Suite, Bootmod3 Suite, MG Flasher, and xDrive Control. Vehicle data and tuning functions depend on the corresponding ECU and tune. EntryNav2 uses BMW Car Data Service for supported RPM, speed, coolant, oil temperature and hybrid charge readings when diagnostic data is unavailable.
 
 ## Replacing older apps and future updates
 
 The new installer backs up and removes the previous iDriveDeck or ID6Apps menus that it manages, then installs your selected set. Select every app you want to keep. Record the backup location and restart iDrive after installation.
 
-Full-screen ID6 adds **My Vehicle → ID6 App Updates**. That menu will be used for future signed USB app updates. Use the desktop installer for this release.
+Select **ID6 App Updates** in the desktop installer to expose **My Vehicle → ID6 App Updates**. After that, select a signed USB app pack from the release, copy its `ID6Apps.update` to a FAT32 drive, and choose **Install new apps** or **Update installed apps**. The ARM/QNX installation transaction was tested in an emulator. Physical USB insertion still needs vehicle validation.
 
 [Build and release source](source/docs/RELEASE-BUILD.md) covers the standard NBT Evo apps, full-screen apps, and EntryNav2 ports.
 
@@ -44,7 +49,7 @@ Full-screen ID6 adds **My Vehicle → ID6 App Updates**. That menu will be used 
 - **HybridDeck** displays plug-in hybrid battery charge, health, power, voltage, current, and temperatures. [HybridDeck package](packages/hybriddeck.zip)
 - **MG Flasher** offers map slots, burble slots, and Max Cooling. [MG Flasher package](packages/mgflasher.zip)
 - **Bootmod3 Suite** is a control menu for compatible CustomROM tunes. It offers four map slots, exhaust flap control, Active Sound, and burble presets.
-- **xDrive Control (experimental)** temporarily selects rear-wheel drive on supported DSC versions. Mode changes require confirmed Park and zero speed. The F-series DSC_25 (0F1860) with LMV 0F1480 requires the engine running. The supported G-series DSCs require the engine off. See the [compatibility notes](source/docs/COMPATIBILITY.md#xdrive-control-experimental).
+- **xDrive Control** temporarily selects rear-wheel drive on supported DSC versions. Mode changes require confirmed Park and zero speed. The F-series DSC_25 (0F1860) with LMV 0F1480 requires the engine running. The supported G-series DSCs require the engine off. See the [compatibility notes](source/docs/COMPATIBILITY.md#xdrive-control).
 - **Engine Fault Codes** reads engine/DME fault codes and shows descriptions when available. After a confirmed clear, it rereads the fault memory and reports codes that remain. Park with ignition on and the engine off before confirming a clear.
 - **Road Jet** uses throttle and steering to control the jet. It plays at up to 8 km/h (about 5 mph) and pauses when speed data is unavailable.
 - **BEAMer** offers Front, Rear, Both, and Insane patterns on supported lighting modules. It checks for a valid speed of 8 km/h (about 5 mph) or less before each lighting step.
@@ -108,3 +113,9 @@ The snow images preview the app's snow effect over emulator captures.
     <td width="50%"><a href="images/v0.7.20/id6-app-updates.png"><img src="images/v0.7.20/id6-app-updates.png" alt="ID6 App Updates" width="360"></a><br>ID6 App Updates</td>
   </tr>
 </table>
+
+## Credits
+
+- [st1ng — CarPlay Advanced](https://github.com/st1ng/nbtevo-carplay-advanced). CarPlayDeck includes this project in the iDriveDeck installer for ease of installation for community members.
+- [ronpyvn — NBT Evo HUD Sport](https://github.com/ronpyvn/nbtevo-hud-sport) for the HUD work used in HUD-Deck.
+- I expanded HUD-Deck's red light and speed camera alerts and added the country database using worldwide OpenStreetMap data from [Speedcams.world](https://speedcams.world), together with official camera data. See [camera data and attribution](source/hud-deck/CAMERA-DATA.md).

@@ -1,0 +1,5 @@
+# country Trinidad & Tobago
+# iso TT
+# date 2026-12-19
+# lat lon limit direction kind
+10.536307 -61.411005 100 -1 1

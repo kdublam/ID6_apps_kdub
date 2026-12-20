@@ -26,6 +26,11 @@ fn parse_ip(value: &str) -> Result<Ipv4Addr, String> {
 }
 
 #[tauri::command]
+fn available_apps(app: tauri::AppHandle) -> Vec<&'static str> {
+    install::available_apps(&packages_dir(&app))
+}
+
+#[tauri::command]
 fn detect_enet() -> Vec<EnetInterface> {
     if_addrs::get_if_addrs()
         .unwrap_or_default()
@@ -315,7 +320,7 @@ pub fn run() {
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![detect_enet, probe_host_key, run_check, save_report, install_apps, list_backups, restore_backup, backup_now, delete_backup, log_ui, open_logs_folder, save_diagnostics])
+        .invoke_handler(tauri::generate_handler![available_apps, detect_enet, probe_host_key, run_check, save_report, install_apps, list_backups, restore_backup, backup_now, delete_backup, log_ui, open_logs_folder, save_diagnostics])
         .run(tauri::generate_context!())
         .expect("error while running the app");
 }

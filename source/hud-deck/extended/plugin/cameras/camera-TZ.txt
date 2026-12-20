@@ -1,0 +1,5 @@
+# country Tanzania
+# iso TZ
+# date 2026-12-19
+# lat lon limit direction kind
+-6.830771 37.663119 0 -1 1

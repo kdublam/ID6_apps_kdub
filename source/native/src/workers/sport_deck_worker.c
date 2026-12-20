@@ -75,7 +75,6 @@ int main(int argc, char **argv) {
             else cycles = (unsigned)val;
         } else return 2;
     }
-    if (native_android_auto_installed()) cfg.transport = DIAG_HSFZ;
     const pid_t parent = getppid();
     const int socket_fd = gauge_bind(SPORT_ACTIVE_PORT);
     if (socket_fd < 0 || (!demo && parent <= 1)) return 1;

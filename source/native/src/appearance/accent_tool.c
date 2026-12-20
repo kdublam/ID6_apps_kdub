@@ -5,7 +5,7 @@
  *   deck-accent-qnx --restore        factory orange
  *   deck-accent-qnx --app RRGGBB      save the independent iDriveDeck accent
  *   deck-accent-qnx --app-default     restore the default iDriveDeck accent
- *   deck-accent-qnx --restart     flush storage and restart the head unit
+ *   deck-accent-qnx --restart     request the factory iDrive application reset
  *   deck-accent-qnx --check          are all 14 files ones we know? changes nothing
  *   deck-accent-qnx --started        iDrive started: probation count (src/picture_guard.h), automatic restore
  *                                      after 3 starts in a row that never ran for a minute
@@ -36,6 +36,7 @@
  *   17 done, but the partition stayed writable (the restart fixes it)
  *   18 restore: no factory copy for some files (those were left as they are)
  *   32 saving the selected color failed
+ *   33 factory restart command unavailable     34 factory restart request failed
  *   20 --started: put back to factory automatically       21 as 20, partition stayed writable */
 #define _QNX_SOURCE
 #include <errno.h>
@@ -47,7 +48,6 @@
 #include <unistd.h>
 #ifndef ACCENT_HOST_TEST
 #include <sys/statvfs.h>
-#include <sys/sysmgr.h>
 #include <sys/wait.h>
 #include "mtools_spawn.h"
 #endif
@@ -78,13 +78,40 @@ static int g_write_no = 0;
 static int run_mount(const char* option) { (void)option; return getenv("ACCENT_TEST_FAIL_MOUNT") ? -1 : 0; }
 static int partition_read_only(void) { return 1; }
 #else
-static int run_mount(const char* option) {
-    const char* argv[] = {"/bin/mount", option, "/fs/sda0", 0};
+static int run_command(const char* const* argv,const char* log) {
     int status = 0;
-    pid_t pid = mtools_spawn(argv, 0);
+    pid_t pid = mtools_spawn(argv, log);
     if (pid <= 0) return -1;
     while (waitpid(pid, &status, 0) < 0) if (errno != EINTR) return -1;
     return WIFEXITED(status) && WEXITSTATUS(status) == 0 ? 0 : -1;
+}
+static int run_mount(const char* option) {
+    const char* argv[] = {"/bin/mount", option, "/fs/sda0", 0};
+    return run_command(argv,0);
+}
+
+static int restart_idrive(void) {
+    static const char* const commands[] = {
+        "/opt/car/bin/OnOffDSICommander", "/opt/core/bin/OnOffDSICommander"
+    };
+    const char* log="/dev/shmem/idrivedeck-appearance.log";
+    int found=0;
+    sync();
+    for (unsigned i=0;i<sizeof commands/sizeof commands[0];++i) {
+        if (access(commands[i],X_OK)!=0) continue;
+        found=1;
+        const char* args[]={commands[i],"appreset",0};
+        fprintf(stderr,"Requesting iDrive application reset via %s\n",commands[i]);
+        if (run_command(args,log)==0) return 0;
+    }
+    if (access("/net/hu-jacinto/opt/car/bin/OnOffDSICommander",X_OK)==0 &&
+        access("/bin/on",X_OK)==0) {
+        found=1;
+        const char* args[]={"/bin/on","-f","hu-jacinto",commands[0],"appreset",0};
+        fprintf(stderr,"Requesting iDrive application reset via hu-jacinto\n");
+        if (run_command(args,log)==0) return 0;
+    }
+    return found ? 34 : 33;
 }
 static int partition_read_only(void) {
     struct statvfs s;
@@ -243,12 +270,7 @@ int main(int argc, char** argv) {
     acc_target t;
 
 #ifndef ACCENT_HOST_TEST
-    if (argc == 2 && !strcmp(argv[1], "--restart")) {
-        sync();
-        if (sysmgr_reboot() < 0) perror("iDrive restart");
-        else sleep(10);
-        return 1;
-    }
+    if (argc == 2 && !strcmp(argv[1], "--restart")) return restart_idrive();
 #endif
 
 #ifdef ACCENT_HOST_TEST

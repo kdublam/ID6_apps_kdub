@@ -236,7 +236,10 @@ static void xdrive_control(xdrive_link *link, const struct xdrive_request *comma
     /* G11 DB32 is recorded on LMV 0F2180. There is no capture confirming
        the Park signal needed for control on this controller. */
     const int g11_status = command->status_only && index == 0x0f2100;
-    if ((!row || !row->verified_write) && !g11_status) {
+    // DSC_10 / LMV 0F1480 is also reported on the F15. Use the existing
+    // LMV status decoder after identifying the exact transfer case.
+    const int dsc10_status = command->status_only && index == 0x0f1bd0;
+    if ((!row || !row->verified_write) && !g11_status && !dsc10_status) {
         if (command->status_only) {
             const unsigned lmv = read_sgbd(link, 0x19, 0, &negative);
             const unsigned vip = read_sgbd(link, 0x39, 0, &negative);
@@ -256,7 +259,7 @@ static void xdrive_control(xdrive_link *link, const struct xdrive_request *comma
         return;
     }
 
-    const int fseries = index == 0x0f1860;
+    const int fseries = index == 0x0f1860 || dsc10_status;
     /* A status read needs the transfer case. The extra DSC access probe is for a requested change. */
     if (!command->status_only) {
         const unsigned char req[] = {0x22, 0xdb, 0xe1}, ack[] = {0x62, 0xdb, 0xe1};
@@ -279,7 +282,7 @@ static void xdrive_control(xdrive_link *link, const struct xdrive_request *comma
     }
     if (command->status_only) {
         snprintf(report->message, sizeof report->message, "%sTransfer case reports %s.",
-                 g11_status ? "Read-only profile. " : "", reading.mode == XDRIVE_AWD ? "AWD" : "RWD");
+                 (g11_status || dsc10_status) ? "Read-only profile. " : "", reading.mode == XDRIVE_AWD ? "AWD" : "RWD");
         return;
     }
     if (reading.mode == (command->enabled ? XDRIVE_AWD : XDRIVE_RWD)) {

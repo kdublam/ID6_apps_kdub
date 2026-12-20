@@ -1,4 +1,5 @@
 #include "plugin_factory.h"
+#include "cds_fallback.h"
 #include "diagnostic_gateway.h"
 #include "diagnostic_worker.h"
 #include "gauge_coexistence.h"
@@ -21,6 +22,7 @@ class HybridDeck : public bmw::PluginApp {
     bool visible_, stopping_;
     uint64_t opened_, retry_;
     hybrid_frame frame_;
+    CdsFallback cds_;
     char displayed_[HYBRID_COUNT+2][80];
 
     void reap() {
@@ -43,6 +45,7 @@ class HybridDeck : public bmw::PluginApp {
     void shutdown() {
         visible_=false;
         ++generation_;
+        cds_.stop();
         stopWorker();
         if (socket_>=0) close(socket_);
         socket_=-1;
@@ -57,11 +60,12 @@ class HybridDeck : public bmw::PluginApp {
 
     void tick() {
         reap();
-        if (!visible_ || socket_<0) return;
         const uint64_t now=bd_mono_ms();
+        cds_.poll(now);
+        if (!visible_) return;
         const bool paused=now-opened_>=pauseAfter;
         if (paused) stopWorker();
-        if (!paused && child_<=0 && now>=retry_) {
+        if (socket_>=0 && !paused && child_<=0 && now>=retry_) {
             char gatewayPath[sizeof base+16], workerPath[sizeof base+27];
             snprintf(gatewayPath,sizeof gatewayPath,"%sgateway-ip.txt",base);
             snprintf(workerPath,sizeof workerPath,"%shybriddeck-collector",base);
@@ -70,7 +74,7 @@ class HybridDeck : public bmw::PluginApp {
             child_=launch(args,-1);
             retry_=now+2000;
         }
-        for (unsigned i=0;i<8;++i) {
+        for (unsigned i=0;socket_>=0 && i<8;++i) {
             hybrid_frame candidate;
             struct sockaddr_in peer;
             socklen_t size=sizeof peer;
@@ -90,7 +94,15 @@ class HybridDeck : public bmw::PluginApp {
                 valid|=1u<<i;
                 snprintf(value,sizeof value,formats[i],frame_.value[i]);
                 text(i,value);
-            } else text(i,"--");
+            } else {
+                double native;
+                if (((i==HYBRID_SOC && cds_.get(CdsFallback::HYBRID_SOC,native)) ||
+                    (i==HYBRID_ENGINE_COOLANT && cds_.get(CdsFallback::COOLANT,native)))) {
+                    valid|=1u<<i;
+                    snprintf(value,sizeof value,formats[i],native);
+                    text(i,value);
+                } else text(i,"--");
+            }
         }
         const uint64_t volts=frame_.sample[HYBRID_VOLTS], current=frame_.sample[HYBRID_AMPS];
         if ((valid & 6u)==6u && (volts>current ? volts-current : current-volts)<=1500) {
@@ -98,10 +110,11 @@ class HybridDeck : public bmw::PluginApp {
             snprintf(value,sizeof value,"%+.1f kW",-frame_.value[HYBRID_VOLTS]*frame_.value[HYBRID_AMPS]/1000.0);
             text(powerSlot,value);
         } else text(powerSlot,"--");
-        if (paused) text(statusSlot,"Paused. Choose Refresh in Options.");
+        if (paused && valid) text(statusSlot,"Vehicle data available. Choose Refresh for pack diagnostics.");
+        else if (paused) text(statusSlot,"Paused. Choose Refresh in Options.");
         else if (valid & (15u | (1u<<HYBRID_HEALTH))) text(statusSlot,"Pack power: + discharge / - charge");
         else if (now-opened_<5000) text(statusSlot,"Reading the hybrid battery...");
-        else if (valid) text(statusSlot,"Hybrid battery readings unavailable");
+        else if (valid) text(statusSlot,"Limited vehicle data available");
         else text(statusSlot,"No readings from the diagnostic gateway");
     }
 
@@ -152,15 +165,16 @@ public:
         handler.m_exec=&Handler::execImpl<HybridDeck,&HybridDeck::refresh>;
         addHandler(21u,handler);
         for (unsigned i=0;i<=powerSlot;++i) text(i,"--");
-        text(statusSlot,socket_>=0 ? "Waiting for battery readings" : "Telemetry unavailable");
-        if (socket_>=0) postPoll();
+        text(statusSlot,"Waiting for battery readings");
+        cds_.start(*this,(1u<<CdsFallback::BATTERY_SOC)|(1u<<CdsFallback::TEMPERATURE),bd_mono_ms());
+        postPoll();
         return true;
     }
     virtual bool invokeDataUpdate(unsigned key,const bmw::Parcel& data) {
         if (key!=pollKey) return PluginApp::invokeDataUpdate(key,data);
         unsigned generation;
         if (!data.readUInt32(generation)) return false;
-        if (generation==generation_ && socket_>=0) {
+        if (generation==generation_) {
             tick();
             postPoll();
         }

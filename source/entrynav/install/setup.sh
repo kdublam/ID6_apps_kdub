@@ -303,7 +303,7 @@ check_frameworks() {
     if md5sum -c "$SRC/frameworks.md5" >/dev/null 2>>"$LOG"; then
         ok "iDrive's app framework is the version the app was checked against"
     elif [ "${ENTRYNAV_EARLY_BETA:-0}" = 1 ]; then
-        info "Early beta: unverified framework pair on firmware $(firmware); checking loader dependencies"
+        info "Unverified framework pair on firmware $(firmware); checking loader dependencies"
     else
         stop "iDrive's app framework differs from the version the app was checked against (firmware $(firmware))"
     fi

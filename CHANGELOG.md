@@ -1,5 +1,29 @@
 # Change notes
 
+## v0.8.0
+
+- Adds individually selectable menus and optional App Updates and CarPlayDeck.
+- Adds Default, CarPlay Style, Frutiger and HUD Minimal themes, with selectable CarPlay Style backgrounds.
+- Uses the factory OnOff application reset for iDrive Appearance and CarPlayDeck.
+- Adds full-screen HUD-Deck with Tach1, a configurable shift light, rev range, and red light and speed camera alerts with 124 selectable countries.
+- Updates HUD-Deck controller navigation and keeps a single HUD renderer active.
+- Expands CarPlayDeck support for compatible MOST and Ethernet clusters, HUDs, and optical EntryNav2 HUDs.
+
+## v0.7.22
+
+- Adds BMW Car Data Service as a third telemetry source for the full-screen NBT Evo gauges alongside Ethernet diagnostics and automatic MOST fallback.
+- BoostDeck, WarmDeck, ShiftDeck, LaunchDeck, SportDeck and HybridDeck can show supported iDrive-published readings when diagnostics are unavailable.
+- Adds xDrive status readback for DSC_10 paired with LMV 0F1480.
+
+## v0.7.21
+
+- NBT Evo installs use the full-screen apps by default.
+- EntryNav2 artwork fits the native display area using the detected screen resolution.
+- EntryNav2 dashboard gauges can use BMW Car Data Service when diagnostic values are missing.
+- The NBT Evo App Updates menu can add full-screen menus from a matching signed USB package after the initial desktop installation.
+- Automatic diagnostics retry MOST after Ethernet failures.
+- Retains CarPlayDeck for factory CarPlay navigation in HUD.
+
 ## v0.7.20
 
 - BEAMer and Road Jet use a speed cutoff of 8 km/h (about 5 mph). Either app pauses or stops if speed exceeds the cutoff or the reading is lost.
@@ -11,7 +35,7 @@
 
 - Adds iDrive Appearance with snow, rain, separate factory and app palettes, and a restart control.
 - Adds SportDeck and DPFDeck as optional NBT Evo apps.
-- Adds Wired CarPlay, Wired Android Auto, and CarPlayDeck installation options for NBT Evo.
+- Adds CarPlayDeck for factory CarPlay navigation in HUD.
 - Refreshes full-screen layouts and EntryNav2 support.
 
 ## v0.7.19
@@ -26,7 +50,7 @@
 ## v0.7.18
 
 - Renames the project to **iDriveDeck**.
-- Adds 12 native EntryNav2 menus to the desktop installer under **EntryNav2 (early beta)**.
+- Adds 12 native EntryNav2 menus to the desktop installer under **EntryNav2**.
 - Adds independent full-screen NBT Evo ID6 apps under **My Vehicle**, with layouts for five panel sizes from 800 × 480 to 1920 × 720.
 - Gives MHD+ Suite, Bootmod3 Suite, and MG Flasher a shared full-screen design with their own logos and controls.
 - Displays ShiftDeck RPM in 10 RPM steps and adds shift-light targets from 6,000 to 8,000 RPM.
@@ -84,10 +108,10 @@
 - **ShiftDeck** performance improvements.
 - **MHD+ Suite** groups map switching, exhaust flap control, and Max Cooling. The new Max Cooling tiles show the last request accepted by the DME.
 - **Bootmod3 Suite** adds a new control menu for compatible CustomROM tunes. Beta.
-- **xDrive Control (experimental)** adds an xDelete-style menu for temporary rear-wheel drive on supported DSC variants.
+- **xDrive Control** adds an xDelete-style menu for temporary rear-wheel drive on supported DSC variants.
 - **Engine Fault Codes** reads engine codes and shows their descriptions when available. It can read codes even when the DME refuses to clear them.
 - **HUD Gauges** adds a curved windshield tachometer and numeric boost in PSI, with a persistent on/off checkbox. The packaged build targets the reference 340i with its factory HUD.
 - **Dashboard diagnostics** uses the MOST fallback from PR #9 in the packaged workers. A per-app gateway address can be set in gateway-ip.txt.
 - **Exhaust Flap** moves under MHD+ Suite → Options, alongside Max Cooling.
 - **Desktop installers** add a read-only compatibility check and recognize matching N18092I and P18362I framework captures.
-- **xDrive Control (experimental)** distinguishes missing DSC replies, negative replies, and detected DSC indices outside the write allowlist.
+- **xDrive Control** distinguishes missing DSC replies, negative replies, and detected DSC indices outside the write allowlist.

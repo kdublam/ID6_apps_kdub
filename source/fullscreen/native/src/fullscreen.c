@@ -1,6 +1,7 @@
 /* Private QNX Screen surface. An inherited pipe carries state from RHMI. */
 #include "screen_video.h"
 #include "deck_accent.h"
+#include "deck_theme.h"
 #include "surface_animation.h"
 #include "surface_stream.h"
 #include "layer_manager.h"
@@ -56,7 +57,9 @@ int main(int argc, char **argv)
     signal(SIGINT, stop);
     signal(SIGTERM, stop);
 
-    const unsigned accent = id6_read_accent(ID6_APP_ACCENT_FILE);
+    unsigned accent = id6_read_accent(ID6_APP_ACCENT_FILE);
+    struct deck_theme_settings theme = id6_read_theme(ID6_THEME_FILE);
+    uint64_t style_checked = 0;
     int result = 1, shown = 0, format = SCREEN_FORMAT_RGBA8888;
     int usage = SCREEN_USAGE_NATIVE | SCREEN_USAGE_WRITE;
     const char group[] = "ID6LibraryFullscreen";
@@ -198,10 +201,19 @@ int main(int argc, char **argv)
         next_frame = incoming.tach_visual == animation.target ? 0 :
                      now + ((now-animation.since)%3u == 0 ? 16u : 17u);
         stage = "Screen post";
-        if (!has_frame || memcmp(&rendered,&incoming,sizeof incoming)) {
+        bool style_changed=false;
+        if (now-style_checked>=200u) {
+            const struct deck_theme_settings next=id6_read_theme(ID6_THEME_FILE);
+            const unsigned next_accent=id6_read_accent(ID6_APP_ACCENT_FILE);
+            style_changed=next.theme!=theme.theme || next.wallpaper!=theme.wallpaper || next_accent!=accent;
+            theme=next;
+            accent=next_accent;
+            style_checked=now;
+        }
+        if (!has_frame || style_changed || memcmp(&rendered,&incoming,sizeof incoming)) {
             // The NBT Evo OMAP compositor presents these Screen buffer bytes in B,G,R,A order.
             struct canvas canvas = {pixels[index], (int)width, (int)height, strides[index], canvas_bgra, accent};
-            surface_draw(canvas,&incoming);
+            surface_draw_themed(canvas,&incoming,theme.theme,theme.wallpaper);
             if (screen_post_window(window,buffers[index],1,rect,0) != 0) { result=1; break; }
             index ^= 1;
             rendered=incoming;

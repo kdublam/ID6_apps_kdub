@@ -525,8 +525,8 @@ static void test_link_sigterm_during_request(void)
     close(err[0]); close(up[0]);
 }
 
-/* Once HSFZ has connected, losing it never moves the process to MOST. */
-static void test_hsfz_seen_never_most(void)
+/* Losing HSFZ after a successful connection can fall back to MOST. */
+static void test_hsfz_loss_falls_back_to_most(void)
 {
     struct diag_link l;
     unsigned port;
@@ -536,10 +536,9 @@ static void test_hsfz_seen_never_most(void)
     CHECK(diag_link_up(&l) == 1);
     diag_link_drop(&l);
     CHECK(exited_ok(server));
-    for (i = 0; i < 12; ++i) CHECK(diag_link_up(&l) == 0);
-    CHECK(l.hsfz_fails >= 10);
-    CHECK(!diag_link_on_most(&l));
-    CHECK(fake_most_binds == 0);
+    for (i = 0; i < 12 && !diag_link_up(&l); ++i) {}
+    CHECK(diag_link_on_most(&l));
+    CHECK(fake_most_binds > 0);
     finish(&l);
 }
 
@@ -668,7 +667,7 @@ int main(void)
     RUN(test_reply_cap);
     RUN(test_reply_over_cap);
     RUN(test_link_sigterm_during_request);
-    RUN(test_hsfz_seen_never_most);
+    RUN(test_hsfz_loss_falls_back_to_most);
     RUN(test_loop_yields_to_waiter);
     RUN(test_sigterm_during_open);
     printf("test-diag-link: %d tests, %d failures\n", tests, bad);

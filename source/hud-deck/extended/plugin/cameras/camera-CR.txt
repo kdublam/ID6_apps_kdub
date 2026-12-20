@@ -1,0 +1,5 @@
+# country Costa Rica
+# iso CR
+# date 2026-12-19
+# lat lon limit direction kind
+9.842082 -84.587927 0 -1 1

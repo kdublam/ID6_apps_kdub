@@ -1,0 +1,5 @@
+# country Papua New Guinea
+# iso PG
+# date 2026-12-19
+# lat lon limit direction kind
+-5.457920 143.089508 0 -1 1

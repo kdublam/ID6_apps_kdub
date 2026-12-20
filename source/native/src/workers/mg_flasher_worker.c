@@ -147,7 +147,7 @@ int main(int argc,char **argv) {
     if ((!status && index==FEATURE_COUNT) || !parse_number(argv[6],100,&value)) return 2;
     const int writing=!status && features[index].did;
     if (writing ? value<features[index].min || value>features[index].max : value!=0) return 2;
-    struct diag_link_cfg cfg={argv[2],6801,DIAG_HSFZ,DIAG_ONESHOT,"mgflasher",0};
+    struct diag_link_cfg cfg={argv[2],6801,DIAG_AUTO,DIAG_ONESHOT,"mgflasher",0};
     if (argc==9 && (strcmp(argv[7],"--port") || !parse_number(argv[8],65535,&cfg.port) || !cfg.port)) return 2;
 
     const int generation=load_generation(argv[4]);
@@ -163,7 +163,7 @@ int main(int argc,char **argv) {
     diag_link_signals();
     diag_link_init(&link,&cfg);
     if (!diag_link_reserve_oneshot(&link)) puts("Diagnostics busy. Try again.");
-    else if (!diag_link_up(&link)) puts("HSFZ diagnostic gateway unavailable.");
+    else if (!diag_link_up(&link)) puts("Diagnostic gateway unavailable.");
     else if (writing) control(&link,generation,index,value);
     else if (status) {
         for (unsigned i=0;i<FEATURE_COUNT && diag_running;++i) show_setting(&link,generation,i);

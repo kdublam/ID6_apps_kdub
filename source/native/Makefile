@@ -163,6 +163,7 @@ check-reap:
 
 test: check-reap build/xdrive-control build/boost-deck build/shift-deck build/mhd-maps build/engine-codes build/test-core build/test-core-locale build/test-most build/test-diag-link build/bootmod3 build/exhaust-flap build/beamer build/road-jet build/test-launch-timer test-launch-records build/test-boost-preferences build/test-warm-progress build/warmdeck-collector build/mgflasher build/hybriddeck-collector build/test-f150
 	./build/test-surface-stream
+	./build/test-surface-themes
 	./build/test-warm-progress
 	./build/test-boost-preferences
 	./build/test-launch-timer
@@ -198,4 +199,9 @@ test-contributed: build/test-sport-deck build/test-dpf build/test-dpf-capabiliti
 	./build/test-dpf-capabilities
 	./build/test-dpf-regen
 
-test: test-contributed build/test-surface-stream
+SURFACE_NATIVE = ../fullscreen/native
+SURFACE_HEADERS = $(wildcard $(SURFACE_NATIVE)/src/*.h $(SURFACE_NATIVE)/generated/*.h)
+build/test-surface-themes: tests/test_surface_themes.c $(SURFACE_NATIVE)/src/surface_draw.c $(SURFACE_HEADERS) src/common/deck_theme.h | build
+	$(CC) $(CFLAGS) -I$(SURFACE_NATIVE)/src -I$(SURFACE_NATIVE)/generated -I$(SURFACE_NATIVE)/telemetry/ipc -Isrc/common -Isrc/ipc $(filter %.c,$^) -o $@
+
+test: test-contributed build/test-surface-stream build/test-surface-themes

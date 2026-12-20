@@ -1,4 +1,5 @@
 #include "plugin_factory.h"
+#include "cds_fallback.h"
 #include "diagnostic_worker.h"
 #include "drive_frame.h"
 #include "gauge_core.h"
@@ -30,6 +31,7 @@ class ShiftDeck : public bmw::PluginApp {
     unsigned target_;
     uint64_t retry_at_;
     drive_frame frame_;
+    CdsFallback cds_;
     unsigned bar_, lights_;
     int rpm_,kph_;
     bool shift_;
@@ -55,6 +57,7 @@ class ShiftDeck : public bmw::PluginApp {
     void shutdown() {
         visible_=false;
         ++generation_;
+        cds_.stop();
         stopChild();
         if (socket_>=0) { close(socket_); socket_=-1; }
     }
@@ -77,9 +80,13 @@ class ShiftDeck : public bmw::PluginApp {
                   now-frame_.sampled_ms<DRIVE_STALE_MS;
         int rpm=live ? frame_.rpm : -1;
         int kph=live ? frame_.kph : -1;
+        const bool diagnosticRpm=rpm>=0;
+        double value;
+        if (visible_ && rpm<0 && cds_.get(CdsFallback::RPM,value)) rpm=static_cast<int>(value);
+        if (visible_ && kph<0 && cds_.get(CdsFallback::SPEED,value)) kph=static_cast<int>(value);
         int target=static_cast<int>(kShiftTargets[target_]);
         bool shift=rpm>=target;
-        int shown=rpm>=0 ? static_cast<int>(animatedRpm(now)+.5) : -1;
+        int shown=diagnosticRpm ? static_cast<int>(animatedRpm(now)+.5) : rpm;
         unsigned bars=shown>0 ? (static_cast<unsigned>(shown)*kSweepSteps+kBarFullRpm/2)/kBarFullRpm : 0;
         if (bars>kSweepSteps) bars=kSweepSteps;
         unsigned image=(shift ? kSweepAlert : kSweepBase)+bars;
@@ -213,17 +220,19 @@ public:
             target_=static_cast<unsigned>(saved-'A');
         showTarget();
         selectSpeedUnit(load_setting(kSpeedFile,'M')=='K');
-        if (socket_>=0) postPoll();
+        cds_.start(*this,(1u<<CdsFallback::ENGINE_RPM)|(1u<<CdsFallback::ROAD_SPEED),bd_mono_ms());
+        postPoll();
         return true;
     }
     virtual bool invokeDataUpdate(unsigned key,const bmw::Parcel& data) {
         if (key!=kShiftPoll) return PluginApp::invokeDataUpdate(key,data);
         unsigned generation;
         if (!data.readUInt32(generation)) return false;
-        if (generation!=generation_ || socket_<0) return true;
+        if (generation!=generation_) return true;
         reap();
         uint64_t now=bd_mono_ms();
-        if (visible_ && child_<=0 && now>=retry_at_) {
+        cds_.poll(now);
+        if (socket_>=0 && visible_ && child_<=0 && now>=retry_at_) {
             char host[16];
             if (installed_gateway(host)) {
                 const char* args[]={kShiftWorker,"--host",host,0};
@@ -231,7 +240,7 @@ public:
             }
             retry_at_=now+1000;
         }
-        for (unsigned i=0;i<8;++i) {
+        for (unsigned i=0;socket_>=0 && i<8;++i) {
             drive_frame next;
             ssize_t n=recv(socket_,&next,sizeof next,0);
             if (n<=0) break;

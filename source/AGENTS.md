@@ -7,3 +7,5 @@
 - Keep firmware/ABI, display layout, and ECU signal changes separate. Use a known working control read, record raw request and response, and validate the candidate against an independent reading. Preserve the existing profile and leave unverified values blank.
 - Keep application names, model and action IDs, and connectors consistent across generators, manifests, and code. Regenerate the resource archives after layout changes.
 - Keep VINs, credentials, personal captures, proprietary framework binaries, and generated native outputs outside the public source commit. Use only the required local files for ABI work.
+
+- Default every NBT Evo install to full-screen apps. Use native-layout apps only for a head unit without a verified full-screen renderer. Keep automatic MOST fallback enabled on all builds where the vehicle diagnostic transport supports it.

@@ -1,0 +1,5 @@
+# country Namibia
+# iso NA
+# date 2026-12-19
+# lat lon limit direction kind
+-22.579633 17.069253 0 -1 1
