@@ -7,6 +7,7 @@ A desktop app for **macOS and Windows** that checks whether your BMW/Supra NBT E
 > - Do not unplug the cable or turn off the car while an install, uninstall, or restore is running.
 > - Only install apps you plan to use. Choose at most **one** tuning suite (**MHD+ Suite**, **Bootmod3 Suite**, or **MG Flasher**).
 > - For **xDrive Control**, the car must be in **Park with zero speed** (and engine off on supported DSC models) before switching between AWD and RWD.
+> - **HUD-Deck disclaimer:** HUD-Deck (v0.8.0) is for **F-series BMW optical MOST HUD clusters only** (`HUDTerminal` `82/00` / `82/02`, e.g. F15, F30, 6WA/6WB). It does **not** work on **G-series BMWs or the J29 GR Supra** (Ethernet KOMBI / SOME/IP clusters have no MOST `HUDTerminal`; J29 Supra owners should use `supra-native-hud` instead). Compiled HUD-Deck binaries are not bundled in the git `packages/` folder—installing it requires `packages/huddeck.zip`.
 
 ---
 

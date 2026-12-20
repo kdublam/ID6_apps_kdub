@@ -144,7 +144,7 @@ pub struct AppDef {
     pub workers: &'static [&'static str],
 }
 
-pub const APPS: [AppDef; 15] = [
+pub const APPS: [AppDef; 16] = [
     AppDef { id: "mhd", dir: "MhdMaps", zip: "dashboard.zip", workers: &["mhd-maps-qnx", "exhaust-flap-worker-qnx"] },
     AppDef { id: "bm3", dir: "Bootmod3Suite", zip: "bootmod3.zip", workers: &["bootmod3-qnx"] },
     AppDef { id: "mgflasher", dir: "MgFlasher", zip: "mgflasher.zip", workers: &["mgflasher-qnx"] },
@@ -160,10 +160,23 @@ pub const APPS: [AppDef; 15] = [
     AppDef { id: "beamer", dir: "BEAMer", zip: "beamer.zip", workers: &["beamer-qnx"] },
     AppDef { id: "roadjet", dir: "RoadJet", zip: "road-jet.zip", workers: &["road-jet-qnx"] },
     AppDef { id: "appearance", dir: "DeckAppearance", zip: "appearance.zip", workers: &["deck-accent-qnx", "deck-snow-qnx"] },
+    AppDef {
+        id: "huddeck",
+        dir: "HUDDeck",
+        zip: "huddeck.zip",
+        workers: &["hud-sportbar-qnx", "shift-deck-qnx", "hud-f15.so", "hud-f30.so", "hud-sport.so", "hud-auto.sh"],
+    },
 ];
 
 /// The standalone plugin that MhdMaps replaces; it is backed up and removed with MhdMaps.
 const LEGACY_EXHAUST_FLAP: &str = "ExhaustFlap";
+/// Legacy HUD plugins retired when HUDDeck is installed (matching upstream v0.8.0).
+const LEGACY_HUD_PLUGINS: [&str; 3] = ["HUDPlus", "ShiftLight", "ExtendedHUD"];
+
+/// Returns the app IDs whose package ZIP is currently present in `packages`.
+pub fn available_apps(packages: &Path) -> Vec<&'static str> {
+    APPS.iter().filter(|a| packages.join(a.zip).is_file()).map(|a| a.id).collect()
+}
 
 pub fn app_by_id(id: &str) -> Result<&'static AppDef, String> {
     APPS.iter().find(|a| a.id == id).ok_or_else(|| format!("unknown app {id}"))
@@ -643,7 +656,7 @@ pub fn backup_all(shell: &mut dyn Shell, root: &str, local_root: &Path, id: &str
         }
         touched.push(name.to_string());
     }
-    for d in APPS.iter().map(|a| a.dir).chain([LEGACY_EXHAUST_FLAP]) {
+    for d in APPS.iter().map(|a| a.dir).chain([LEGACY_EXHAUST_FLAP]).chain(LEGACY_HUD_PLUGINS) {
         if !touched.iter().any(|t| t == d) {
             touched.push(d.to_string());
         }
@@ -788,6 +801,13 @@ pub fn apply(
     }
     if staged.iter().any(|s| s.dir == "MhdMaps") && !touched.iter().any(|t| t == LEGACY_EXHAUST_FLAP) {
         touched.push(LEGACY_EXHAUST_FLAP.into());
+    }
+    if staged.iter().any(|s| s.dir == "HUDDeck") {
+        for legacy in LEGACY_HUD_PLUGINS {
+            if !touched.iter().any(|t| t == legacy) {
+                touched.push(legacy.into());
+            }
+        }
     }
     let remove_set: BTreeSet<String> = touched.iter().filter(|t| !staged.iter().any(|s| &s.dir == *t)).cloned().collect();
     let touching: BTreeSet<String> = touched.iter().cloned().collect();
@@ -1364,6 +1384,26 @@ mod tests {
     }
 
     #[test]
+    fn huddeck_install_retires_legacy_hud_plugins() {
+        let root = tmp("hd-root");
+        let loc = tmp("hd-local");
+        let r = root.to_str().unwrap();
+        for legacy in LEGACY_HUD_PLUGINS {
+            seed(&root, legacy, "legacy hud");
+        }
+        apply(&mut Local, r, &loc, "b-hd", &[staged("HUDDeck", &[])], &[], &mut quiet()).unwrap();
+        for legacy in LEGACY_HUD_PLUGINS {
+            assert!(!root.join("Plugins").join(legacy).exists(), "{legacy} should be retired");
+        }
+        assert!(root.join("Plugins/HUDDeck/HUDDeck.manifest").exists());
+        restore(&mut Local, r, &loc, "b-hd", &mut quiet()).unwrap();
+        for legacy in LEGACY_HUD_PLUGINS {
+            assert!(root.join("Plugins").join(legacy).join("original.txt").exists(), "{legacy} should be restored");
+        }
+        assert!(!root.join("Plugins/HUDDeck").exists());
+    }
+
+    #[test]
     fn ustar_archive_has_valid_header_and_blocks() {
         let data = b"hello world";
         let tar = build_ustar(&[("new-BoostDeck/file.txt".into(), 0o644, data)]).unwrap();
@@ -1392,7 +1432,11 @@ mod portable_tests {
     #[test]
     fn bundled_packages_load_and_verify() {
         let packages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages");
-        for app in APPS.iter() {
+        let avail = available_apps(&packages);
+        // All 15 apps shipped in packages/*.zip must always be present and valid; huddeck.zip is optional
+        // because upstream keeps compiled HUD-Deck binaries out of the git source tree.
+        assert!(avail.len() >= 15, "expected at least 15 bundled apps, got {:?}", avail);
+        for app in APPS.iter().filter(|a| avail.contains(&a.id)) {
             let s = load_staged(&packages, app, Some("169.254.21.3".parse().unwrap())).unwrap_or_else(|e| panic!("{}: {e}", app.dir));
             assert!(s.files[app.workers[0]].exec);
             assert_eq!(s.files["gateway-ip.txt"].bytes, b"169.254.21.3\n");
