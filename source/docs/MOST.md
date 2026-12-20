@@ -2,6 +2,10 @@
 
 On some cars the head unit has no route to the HSFZ diagnostic gateway. Without it the workers cannot connect, so the gauges stay blank and map or code requests fail. Workers with fallback can then reach the DME through the head unit's own UDS tunnel over MOST.
 
+## Car Data Service
+
+The NBT Evo full-screen gauges also subscribe to BMW Car Data Service. The head unit publishes these vehicle readings independently of the diagnostic transport. Fresh diagnostic readings take precedence, with supported CDS data supplying unavailable RPM, speed, coolant and oil temperatures, engine torque, acceleration and hybrid state of charge. Available values vary by car and app. Boost pressure, oil pressure and fault memory require diagnostic access. EntryNav2 also uses CDS where supported and its diagnostic workers use Ethernet.
+
 ## Workers
 
 | Worker | DSI client name |
@@ -11,17 +15,17 @@ On some cars the head unit has no route to the HSFZ diagnostic gateway. Without 
 | MHD Maps (`mhd-maps-qnx`) | `mhdmaps` |
 | Engine codes (`engine-codes-qnx`) | `enginecodes` |
 
-Bootmod3 (`bootmod3-qnx`) and xDrive (`xdrive-control-qnx`) stay on HSFZ. They write to the DME and DSC, and read ECUs never seen through the tunnel.
+Bootmod3, MG Flasher and xDrive status reads can also attempt MOST. Bootmod3 burble writes exceed the tunnel frame limit, while xDrive control writes target the DSC and transfer case. These operations require HSFZ.
 
 ## When a worker switches
 
-- A loop worker (BoostDeck, ShiftDeck) switches after 5 failed HSFZ connects in a row. A one-shot worker (MHD Maps, engine codes) switches after 1.
+- A loop worker (BoostDeck, ShiftDeck) switches after 5 failed HSFZ connections or lost sessions in a row. A one-shot worker (MHD Maps, engine codes) switches after 1.
 - With no `--host`, a worker goes straight to MOST. The plugins always pass the gateway address, so on a car the switch follows failed connects.
-- Once HSFZ has connected in a process, that process never switches to MOST.
+- Automatic loop workers can fall back to MOST even after HSFZ has worked earlier in the session.
 - A failed MOST open is closed. A loop worker goes back to HSFZ and tries MOST again after 30 s. For a one-shot worker the failure is final.
 - Once on MOST, a worker stays there until it is restarted. If the tunnel drops, a loop worker exits and the plugin starts a new one.
 
-The diagnostic workers use automatic fallback by default where supported. The dashboard workers accept a transport override for testing.
+The standard and full-screen diagnostic workers use automatic fallback by default where supported, including when Android Auto is installed independently. The dashboard workers accept a transport override for testing.
 
 ## Packaged controls
 
@@ -33,7 +37,7 @@ The workers switch transport before sending a control request. A rejected or unc
 
 ## What goes over MOST
 
-- Only the DME (`0x12`). BoostDeck's EGS transmission temperature (`DA12`) stays blank on MOST, and so does its ethanol read (`2C 88 01`).
+- The DME (`0x12`) supports the general diagnostic tunnel. Other ECUs can be queried for supported `22` reads. Available signals depend on the vehicle and ECU responses.
 - Requests use routine `0x0F0B` on FBlock `0x06`, instance `0xF0`, FktID `0x050`, with diagnostic source `0x63`, through `DSYSMOSTServer`.
 - A request waits the larger of its own timeout and 2 s. A pending reply extends that up to 5 s in all.
 - A reply holds at most 512 bytes, about 127 fault codes. A longer code reply is dropped and shows "No valid code response". A reply that fills all 512 bytes adds "More codes may exist".

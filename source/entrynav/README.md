@@ -24,7 +24,7 @@ They're ported from [inotbarnacle's apps](https://github.com/inotbarnacle/ID6_ap
 port runs on the EntryNav2 only: on an NBT Evo, use the originals.
 
 > [!WARNING]
-> EntryNav-Apps is experimental, and installing it changes the head unit's system. Install it with the car parked,
+> Installing EntryNav-Apps changes the head unit's system. Install it with the car parked,
 > entirely at your own risk. Bootmod3 Suite writes to the engine computer's memory, and MHD+ Suite sends commands to
 > MHD's code in it. The authors accept no responsibility for any damage to your car or loss of its warranty.
 
@@ -226,3 +226,11 @@ EntryNav-Apps is under the [MIT licence](LICENSE), like the project it comes fro
 
 EntryNav-Apps is an independent project. It is not made or endorsed by BMW, by bootmod3's makers or by MHD's. BMW and
 iDrive are trademarks of BMW AG.
+
+## Full-screen compatibility
+
+EntryNav2 builds use native RHMI layouts and the desktop installer fits the artwork to the available app state based on the detected panel. The reference area is 1250 × 470 on a 1280 × 480 display, as documented by an independently tested EntryNav2 application. The corresponding margins on the 800 × 480 and 1440 × 540 panels are estimates pending vehicle validation. The Linux display stack also supports a direct compositor surface. The iDriveDeck direct renderer and MOST diagnostics on EntryNav2 remain unimplemented.
+
+## Native vehicle-data fallback
+
+The gauges subscribe to BMW Car Data Service on the head unit. Fresh Ethernet diagnostic values take precedence and CDS supplies available signals when diagnostics are missing. ShiftDeck reads engine RPM and road speed, LaunchDeck uses road speed for acceleration timing, WarmDeck reads oil and engine coolant temperatures, BoostDeck uses coolant temperature, and HybridDeck reads the hybrid state of charge and engine coolant temperature when the vehicle exposes these properties. CDS speed is reported in whole km/h and arrival timing is coarser than diagnostic polling, so LaunchDeck timings can differ. Pressure, boost, transmission temperature, fault memory and tuning commands still require diagnostic access.

@@ -3,7 +3,6 @@ package main
 import (
 	"archive/zip"
 	"bytes"
-	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -15,7 +14,7 @@ func TestProjectionModelSelection(t *testing.T) {
 	for _, in := range []request{
 		{Platform: "unlisted", Apps: []string{"BoostDeck"}}, {Platform: "unlisted", Projection: "carplay-hud"},
 		{Platform: "entry", EntryNav: true, Projection: "android-usb"}, {Platform: "nbt", Projection: "unlisted"},
-		{Platform: "nbt", Projection: "android-usb", Apps: []string{"HudTest"}}, {Platform: "nbt", Projection: "other-projection"},
+		{Platform: "nbt", Projection: "android-usb", Apps: []string{"HudTest"}}, {Platform: "nbt", Projection: "other-projection"}, {Platform: "nbt", Projection: "wired-carplay"}, {Platform: "nbt", Projection: "android-usb"},
 	} {
 		result := perform(in)
 		if result.State != "" || result.Message == "" {
@@ -24,34 +23,6 @@ func TestProjectionModelSelection(t *testing.T) {
 	}
 }
 
-type agentFixture struct {
-	commands []string
-	deny     string
-}
-
-func (f *agentFixture) run(cmd string, _ []byte, _ int) ([]byte, error) {
-	f.commands = append(f.commands, cmd)
-	if f.deny != "" && strings.Contains(cmd, f.deny) {
-		return nil, errors.New("agent refused")
-	}
-	return []byte("ok"), nil
-}
-func TestAndroidUSBPlanInstallAndSetting(t *testing.T) {
-	for _, tc := range []struct {
-		preview          bool
-		deny             string
-		install, setting bool
-	}{
-		{true, "", false, false}, {false, " plan ", false, false}, {false, " install ", true, false}, {false, " set ", true, true}, {false, "", true, true},
-	} {
-		f := &agentFixture{deny: tc.deny}
-		_, err := stageAndroidUSB(f, "/agent/nbtctl", "/stage", []byte("signed archive"), tc.preview)
-		got := strings.Join(f.commands, "\n")
-		if (err != nil) != (tc.deny != "") || strings.Contains(got, " install ") != tc.install || strings.Contains(got, " NBT_USB true") != tc.setting || !strings.HasSuffix(got, "; rmdir /stage") {
-			t.Fatal(tc, err, got)
-		}
-	}
-}
 func TestLocalizedCarPlayTitle(t *testing.T) {
 	var data bytes.Buffer
 	w := zip.NewWriter(&data)
@@ -114,9 +85,5 @@ func TestProjectionReleaseFixtures(t *testing.T) {
 		if err != nil || string(carPlayTitle.Find(content)) != "1=CarPlayDeck" {
 			t.Fatal(f.Name, err)
 		}
-	}
-	pkg, err := os.ReadFile(filepath.Join(dir, androidPackage))
-	if err != nil || digest(pkg) != androidDigest {
-		t.Fatal("Evo package", err)
 	}
 }

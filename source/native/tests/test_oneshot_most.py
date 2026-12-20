@@ -4,6 +4,7 @@ import os
 import signal
 import socket
 import struct
+import tempfile
 import subprocess
 import threading
 import time
@@ -79,6 +80,15 @@ class ControlsMostTest(unittest.TestCase):
                 self.assertEqual(r.returncode, 0)
                 self.assertIn("transport: MOST", r.stderr)
                 self.assertEqual(r.stdout.strip(), message)
+
+    def test_mgflasher_attempts_most(self):
+        with tempfile.TemporaryDirectory() as directory:
+            profile = Path(directory) / "profile"
+            profile.write_text("MGF73 GEN1\n")
+            result = self.disconnected("mgflasher", ["--profile", str(profile), "--ethanol-content", "0"])
+            self.assertEqual(result.returncode, 0)
+            self.assertIn("transport: MOST", result.stderr)
+            self.assertIn("Ethanol content:", result.stdout)
 
     def test_bootmod3_blocks_unknown_rom(self):
         r = self.disconnected("bootmod3", ["--map", "2"], "bm3-unknown")

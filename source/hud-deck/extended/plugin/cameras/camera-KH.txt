@@ -1,0 +1,6 @@
+# country Cambodia
+# iso KH
+# date 2026-12-19
+# lat lon limit direction kind
+11.585667 105.471348 60 -1 1
+11.982284 104.940813 0 -1 1

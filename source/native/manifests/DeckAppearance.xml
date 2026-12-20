@@ -55,11 +55,35 @@
       <raAction id="91" />
       <raAction id="92" />
       <raAction id="93" />
+      <hmiAction id="13" target="103" />
+      <hmiAction id="14" target="104" />
+      <raAction id="110" />
+      <raAction id="111" />
+      <raAction id="112" />
+      <raAction id="120" />
+      <raAction id="121" />
+      <raAction id="122" />
+      <raAction id="123" />
+      <raAction id="124" />
+      <raAction id="125" />
+      <raAction id="126" />
+      <raAction id="127" />
+      <raAction id="128" />
+      <raAction id="129" />
+      <raAction id="130" />
+      <raAction id="131" />
+      <raAction id="132" />
+      <raAction id="133" />
+      <raAction id="134" />
+      <raAction id="135" />
+      <raAction id="136" />
+      <raAction id="137" />
     </actions>
     <models>
       <raDataModel id="50" modelType="Richtext" />
       <raDataModel id="51" modelType="Richtext" />
       <raDataModel id="52" modelType="Richtext" />
+      <raDataModel id="53" modelType="Richtext" />
     </models>
     <hmiStates>
       <hmiState id="100" text="iDrive Appearance">
@@ -115,6 +139,14 @@
           <button id="450" action="47" text="Restart iDrive">
             <properties>
               <property id="20" value="20" />
+              <property id="21" value="241" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <button id="700" action="13" text="App themes">
+            <properties>
+              <property id="20" value="360" />
               <property id="21" value="241" />
               <property id="9" value="320" />
               <property id="10" value="54" />
@@ -470,6 +502,206 @@
               <property id="21" value="405" />
               <property id="9" value="652" />
               <property id="10" value="52" />
+            </properties>
+          </label>
+        </components>
+      </hmiState>
+      <hmiState id="103" text="iDriveDeck themes">
+        <components>
+          <button id="710" action="110" text="Default">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="40" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <button id="711" action="14" text="CarPlay Style">
+            <properties>
+              <property id="20" value="360" />
+              <property id="21" value="40" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <button id="712" action="111" text="Frutiger">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="110" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <button id="713" action="112" text="HUD Minimal">
+            <properties>
+              <property id="20" value="360" />
+              <property id="21" value="110" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <label id="720" model="53">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="220" />
+              <property id="9" value="660" />
+              <property id="10" value="80" />
+            </properties>
+          </label>
+        </components>
+      </hmiState>
+      <hmiState id="104" text="CarPlay Style backgrounds">
+        <components>
+          <button id="730" action="120" text="Blue Dark">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="18" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="731" action="121" text="Blue Light">
+            <properties>
+              <property id="20" value="240" />
+              <property id="21" value="18" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="732" action="122" text="Brown Dark">
+            <properties>
+              <property id="20" value="460" />
+              <property id="21" value="18" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="733" action="123" text="Brown Light">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="78" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="734" action="124" text="Dark Blue Dark">
+            <properties>
+              <property id="20" value="240" />
+              <property id="21" value="78" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="735" action="125" text="Dark Blue Light">
+            <properties>
+              <property id="20" value="460" />
+              <property id="21" value="78" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="736" action="126" text="Green Dark">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="138" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="737" action="127" text="Green Light">
+            <properties>
+              <property id="20" value="240" />
+              <property id="21" value="138" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="738" action="128" text="Grey Dark">
+            <properties>
+              <property id="20" value="460" />
+              <property id="21" value="138" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="739" action="129" text="Grey Light">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="198" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="740" action="130" text="Hero Dark">
+            <properties>
+              <property id="20" value="240" />
+              <property id="21" value="198" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="741" action="131" text="Hero Light">
+            <properties>
+              <property id="20" value="460" />
+              <property id="21" value="198" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="742" action="132" text="Purple Dark">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="258" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="743" action="133" text="Purple Light">
+            <properties>
+              <property id="20" value="240" />
+              <property id="21" value="258" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="744" action="134" text="Red Dark">
+            <properties>
+              <property id="20" value="460" />
+              <property id="21" value="258" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="745" action="135" text="Red Light">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="318" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="746" action="136" text="Teal Dark">
+            <properties>
+              <property id="20" value="240" />
+              <property id="21" value="318" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <button id="747" action="137" text="Teal Light">
+            <properties>
+              <property id="20" value="460" />
+              <property id="21" value="318" />
+              <property id="9" value="210" />
+              <property id="10" value="50" />
+            </properties>
+          </button>
+          <label id="750" model="53">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="388" />
+              <property id="9" value="660" />
+              <property id="10" value="40" />
             </properties>
           </label>
         </components>

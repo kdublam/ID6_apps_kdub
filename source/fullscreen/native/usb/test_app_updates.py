@@ -14,6 +14,7 @@ class UsbInstallTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
+        self.root=root
         disk = root / 'disk'
         self.plugins = disk / 'Plugins'
         updater = self.plugins / 'ID6LibraryLab'
@@ -29,11 +30,12 @@ class UsbInstallTest(unittest.TestCase):
         usb.mkdir(parents=True)
         self.bundle = usb / 'ID6Apps.update'
         private = root / 'test.pem'
+        self.private=private
         self.openssl('genpkey', '-algorithm', 'RSA', '-pkeyopt', 'rsa_keygen_bits:3072', '-out', private)
         self.openssl('pkey', '-in', private, '-pubout', '-outform', 'DER', '-out', updater / 'update-key.der')
         data = root / 'unsigned'
         body = b'ID6UPD1\n' + struct.pack('>II', 115, 1) + sha256(b'app').digest() + sha256(b'core').digest()
-        names = {0:'BoostDeck',1:'ShiftDeck',4:'Bootmod3Suite',7:'XDriveControl',12:'WarmDeck'}
+        names = {0:'BoostDeck',1:'ShiftDeck',4:'Bootmod3Suite',7:'XDriveControl',11:'WarmDeck'}
         for app_id, name in names.items():
             body += struct.pack('>II', app_id, 4)
             for _ in range(4 if app_id == 7 else 5):
@@ -81,6 +83,39 @@ int test_rename(const char *from, const char *to) {
         (live / f'{app}.manifest').write_text('original')
         (live / 'gateway-ip.txt').write_text('192.0.2.8\n')
         return live
+
+    def write_full_bundle(self, renderer=b'renderer', version=116):
+        updater=self.plugins/'ID6LibraryLab'
+        (updater/'id6-library-fullscreen-qnx').write_bytes(b'renderer')
+        (updater/'gateway-ip.txt').write_text('192.0.2.8\n')
+        body=b'ID6UPD2\n'+struct.pack('>II',version,1)+sha256(b'app').digest()+sha256(b'core').digest()+sha256(renderer).digest()
+        for app_id, count in ((12,4),(24,5)):
+            body+=struct.pack('>II',app_id,4)
+            for n in range(count):
+                payload=f'File {app_id}/{n}'.encode()
+                body+=struct.pack('>I',len(payload))+payload
+        unsigned=self.root/'unsigned-full'
+        unsigned.write_bytes(body)
+        self.bundle.write_bytes(body+self.openssl('dgst','-sha256','-sign',self.private,unsigned).stdout)
+
+    def test_fullscreen_install_and_update(self):
+        self.write_full_bundle()
+        result=self.run_worker('--install-fullscreen')
+        self.assertEqual(result.returncode,0,result.stdout)
+        self.assertIn('Installed 2 apps',result.stdout)
+        boost=self.plugins/'ID6FullBoostDeck'
+        sport=self.plugins/'ID6FullSportDeck'
+        self.assertTrue((boost/'libID6FullBoostDeck.so').is_file())
+        self.assertTrue((sport/'sportdeck-collector-qnx').is_file())
+        self.assertEqual((sport/'gateway-ip.txt').read_text(),'192.0.2.8\n')
+        self.assertFalse((self.plugins/'BoostDeck').exists())
+        self.write_full_bundle(version=117)
+        self.assertIn('Updated 2 apps',self.run_worker('--update').stdout)
+
+    def test_fullscreen_requires_matching_library(self):
+        self.write_full_bundle(renderer=b'other renderer')
+        self.assertIn('matching full-screen library',self.run_worker('--install-fullscreen').stdout)
+        self.assertFalse((self.plugins/'ID6FullBoostDeck').exists())
 
     def test_install_and_update_are_distinct(self):
         boost = self.install_original('BoostDeck')

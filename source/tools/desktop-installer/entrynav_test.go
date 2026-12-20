@@ -15,6 +15,7 @@ type entryTestRunner struct {
 	fail        string
 	archive     []byte
 	framebuffer string
+	drmMode     string
 }
 
 func (r *entryTestRunner) run(cmd string, input []byte, limit int) ([]byte, error) {
@@ -27,6 +28,9 @@ func (r *entryTestRunner) run(cmd string, input []byte, limit int) ([]byte, erro
 	}
 	if strings.HasPrefix(cmd, "fbset -s") {
 		return []byte(r.framebuffer), nil
+	}
+	if strings.HasPrefix(cmd, "cat /sys/class/drm/") {
+		return []byte(r.drmMode), nil
 	}
 	if r.fail != "" && strings.Contains(cmd, r.fail) {
 		return []byte("framework differs"), errors.New("check failed")
@@ -46,15 +50,43 @@ func TestEntryNavFitsDetectedIntermediateDisplay(t *testing.T) {
 	}
 }
 
-func TestEntryNavCompactDisplayUsesCompactArchive(t *testing.T) {
+func TestEntryNavCompactDisplayUsesMeasuredViewport(t *testing.T) {
 	r := &entryTestRunner{}
 	out, err := entryNav(r, request{CheckOnly: true, DisplayResolution: "800x480"}, entryMenus[:1], []byte("Linux hu-entrynav 4.1 armv7l"))
 	if err != nil || !strings.Contains(out.Message, "800 × 480") {
 		t.Fatalf("compact check: %v, %s", err, out.Message)
 	}
-	want, err := bundled.ReadFile("payload/entrynav/800x480/boostdeck-" + entryRelease + "-armhf.tar")
+	base, err := bundled.ReadFile("payload/entrynav/boostdeck-" + entryRelease + "-armhf.tar")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := fitEntryArchive(base, panel{800, 480})
 	if err != nil || !bytes.Equal(want, r.archive) {
 		t.Fatalf("wrong archive staged: %v", err)
+	}
+}
+
+func TestEntryNavDetectsDRMNativePanel(t *testing.T) {
+	r := &entryTestRunner{drmMode: "1440x540\n"}
+	out, err := entryNav(r, request{CheckOnly: true}, entryMenus[:1], []byte("Linux hu-entrynav 4.1 armv7l"))
+	if err != nil || !strings.Contains(out.Message, "1440 × 540 (detected)") {
+		t.Fatalf("DRM display: %v, %s", err, out.Message)
+	}
+}
+
+func TestEntryNavViewport(t *testing.T) {
+	for _, test := range []struct {
+		panel       panel
+		width, x, y int
+	}{
+		{panel{800, 480}, 776, 0, 90},
+		{panel{1280, 480}, 1260, 0, 0},
+		{panel{1440, 540}, 1420, 0, 0},
+	} {
+		width, x, y := entryViewport(test.panel)
+		if width != test.width || x != test.x || y != test.y {
+			t.Errorf("%s: got width=%d, x=%d, y=%d", test.panel, width, x, y)
+		}
 	}
 }
 

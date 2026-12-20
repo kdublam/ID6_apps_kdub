@@ -287,8 +287,6 @@ int main(int argc, char **argv) {
             session = cfg.session = 1; /* arbitrate diagnostic traffic even without the HUD marker */
         }
     }
-    if (cfg.transport == DIAG_AUTO && native_android_auto_installed())
-        cfg.transport = DIAG_HSFZ;
     diag_link_init(&link, &cfg);
     memset(&dest,0,sizeof dest); dest.sin_family=AF_INET; dest.sin_port=htons((uint16_t)udp_port);
     inet_pton(AF_INET,"127.0.0.1",&dest.sin_addr); /* local process IPC only */

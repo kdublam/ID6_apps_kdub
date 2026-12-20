@@ -11,10 +11,10 @@ enum surface_page {
 };
 enum { surface_text_size = 36 };
 enum { surface_magic = 0x49443653 };
-enum { surface_bm3=40, surface_mg, surface_xdrive, surface_hybrid, surface_sport, surface_dpf, surface_appearance };
+enum { surface_bm3=40, surface_mg, surface_xdrive, surface_hybrid, surface_sport, surface_dpf, surface_appearance, surface_hud };
 
 static inline int companion_surface_page(unsigned page) {
-    return page>=surface_bm3 && page<=surface_appearance;
+    return page>=surface_bm3 && page<=surface_hud;
 }
 
 struct surface_state {

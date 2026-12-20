@@ -1,0 +1,17 @@
+# Car run 6: CDS feeds the HUD worker (names found by the C1 probe on this car, X20511I).
+# Format: <property> <kind> [interval]; kinds log, rpm, kph, gear, mode. Interval 50 gave an update every ~100 ms.
+engine.RPMSpeed rpm 50
+driving.gear gear 50
+driving.mode mode 200
+# Speed cameras (story speed-cameras): the car's position and heading. Names from BMW's Connected apps (AAIdrive), not yet
+# seen on this firmware: hud-cds.log shows whether they are available and what the values look like. The worker ignores
+# a GPS it cannot read; nothing else changes.
+navigation.GPSPosition gps 500
+navigation.GPSExtendedInfo heading 500
+driving.mode35up log 200
+driving.shiftIndicator log 100
+navigation.guidanceStatus log 200
+vehicle.statePWF log 500
+driving.speedActual kph 200
+vehicle.dayNightChangeOver log 1000
+engine.temperature log 1000

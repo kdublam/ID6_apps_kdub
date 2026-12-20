@@ -1,6 +1,7 @@
 // BoostDeck, a native iDrive plugin for the EntryNav2. Models are touched only on the HMI dispatcher.
 // Network diagnostics run in the separate collector process, never in HmiMain3D.
 #include "plugin_factory.h"
+#include "cds_fallback.h"
 #include "gauge_core.h"
 #include "dial_scales.h"
 #include "diagnostic_worker.h"
@@ -51,6 +52,7 @@ class BoostDeck : public bmw::PluginApp {
     int fd_;
     unsigned poll_generation_;
     bd_frame frame_;
+    CdsFallback cds_;
     uint64_t received_;
     pid_t collector_;
     bool stopping_;
@@ -97,6 +99,8 @@ public:
     }
     void shutdown() {
         gauges_visible_=false;
+        ++poll_generation_;
+        cds_.stop();
         stopCollector();
         if (fd_>=0) { close(fd_); fd_=-1; }
     }
@@ -137,10 +141,8 @@ bool BoostDeck::onInit() {
     bmw::Parcel visible(true);
     for (unsigned i=0;i<BD_COUNT;++i) setProperty(200u+i,3u,visible);
     refresh();
-    if (fd_>=0) {
-        ++poll_generation_;
-        postPoll();
-    }
+    cds_.start(*this,1u<<CdsFallback::TEMPERATURE,bd_mono_ms());
+    postPoll();
     return true;
 }
 
@@ -192,13 +194,14 @@ bool BoostDeck::invokeDataUpdate(unsigned key, const bmw::Parcel& data) {
     if (key!=kPollKey) return bmw::PluginApp::invokeDataUpdate(key,data);
     unsigned generation;
     if (!data.readUInt32(generation)) return false;
-    if (fd_<0 || generation!=poll_generation_) return true;
+    if (generation!=poll_generation_) return true;
     poll();
-    if (fd_>=0 && generation==poll_generation_) postPoll();
+    if (generation==poll_generation_) postPoll();
     return true;
 }
 
 void BoostDeck::poll() {
+    cds_.poll(bd_mono_ms());
     reapCollector();
     startVisibleCollector();
     // A bounded non-blocking drain: at most 8 * 512 bytes per UI tick.
@@ -222,8 +225,10 @@ void BoostDeck::refresh() {
         char label[128];
         const DialScale& scale = kDialScales[i];
         unsigned image = kBarFirst;
-        if (received_ && bd_is_fresh(&frame_,i,elapsed)) {
-            double x=frame_.value[i];
+        double x=frame_.value[i];
+        const bool diagnostic=received_ && bd_is_fresh(&frame_,i,elapsed);
+        const bool native=gauges_visible_ && !diagnostic && i==BD_COOLANT && cds_.get(CdsFallback::COOLANT,x);
+        if (diagnostic || native) {
             const char *prefix = frame_.demo && i==BD_BOOST ? "Demo " : "";
             const bool celsius = temperature_reading(i) && temperature_unit_==kCelsius;
             const char *unit = temperature_reading(i) ? kTemperatureUnits[temperature_unit_].unit : scale.unit;

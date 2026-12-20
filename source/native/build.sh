@@ -47,10 +47,6 @@ worker src/workers/dpf_deck_worker.c src/common/dpf_core.c src/common/obd_capabi
 c -O2 -static fileops.c -o out/gaugedeck-fileops
 
 # Plugins
-cxx -Isrc/common -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/wired_carplay.cpp \
-    "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout \
-    -Wl,--allow-shlib-undefined -Wl,-soname,libWiredCarPlay.so -o out/libWiredCarPlay.so
-
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-strict-aliasing -fno-exceptions -fPIC -shared src/plugins/boost_deck.cpp out/core.o \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libBoostDeck.so -o out/libBoostDeck.so

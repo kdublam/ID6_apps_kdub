@@ -1,0 +1,7 @@
+# country Palestinian Territories
+# iso PS
+# date 2026-12-19
+# lat lon limit direction kind
+31.799324 35.411926 0 -1 1
+31.801351 35.318178 0 -1 1
+32.107419 35.006187 0 -1 1

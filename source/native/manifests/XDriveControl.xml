@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <pluginApps>
-  <pluginApp applicationType="VehicleInformation" applicationWeight="216" text="xDrive Control (experimental)">
+  <pluginApp applicationType="VehicleInformation" applicationWeight="216" text="xDrive Control">
     <entryButton id="1" action="10">
       <properties>
         <property id="23" value="2" />
@@ -20,7 +20,7 @@
       <raDataModel id="52" modelType="Richtext" />
     </models>
     <hmiStates>
-      <hmiState id="100" text="xDrive Control (experimental)">
+      <hmiState id="100" text="xDrive Control">
         <components>
           <button id="200" text="Refresh mode" action="21">
             <properties>

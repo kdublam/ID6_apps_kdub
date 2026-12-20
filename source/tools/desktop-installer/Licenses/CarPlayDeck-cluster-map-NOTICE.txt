@@ -1,0 +1,18 @@
+id6-g-series-hud-arrow-and-maps
+===============================
+CarPlay turn arrows and the CarPlay map in the cluster and HUD of iDrive 6 (NBT Evo) G-series BMWs.
+Personal, non-commercial project. Licensed under the PolyForm Noncommercial License 1.0.0 (LICENSE), like the parts it builds on.
+
+Parts by others, all PolyForm Noncommercial 1.0.0, with their required notices:
+
+* st1ng/ - nbtevo-carplay-advanced (CarPlay Advanced Settings, https://github.com/st1ng/nbtevo-carplay-advanced), with this
+  project's changes (menu rows "Map in cluster instead of arrows", "Map zoom in / out", "Map with turns and street names";
+  map-aware arrows in src/rgkombi.cpp; see st1ng-switch/st1ng-map-switch.patch). Its own NOTICE lists its separately licensed
+  parts (Mapbox ISC drawings, NBT-AAD's KOMBI stack).
+  Required Notice: Copyright 2026 nbtevo-carplay-advanced contributors
+
+* src/aad/ - NBT-AAD's cluster video player (ryseek's G30 video path), built here as build/out/libmapplayer.so.
+  Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
+
+Not included: BMW / QNX software. The installer copies BMW's own Connectivity program on the head unit itself, and the
+tests that need files from a car fetch them with "sh maptool.sh collect" into carfiles/ (not committed).

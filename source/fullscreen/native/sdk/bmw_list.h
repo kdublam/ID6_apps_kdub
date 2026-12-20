@@ -36,6 +36,7 @@ public:
     BasicString(const T* s);                     // _ZN3bmw11BasicStringIcEC1EPKc
     BasicString(const BasicString& o);           // _ZN3bmw11BasicStringIcEC1ERKS1_
     ~BasicString();                              // _ZN3bmw11BasicStringIcED1Ev
+    const T* raw() const { return m_data; }
     BasicString& operator=(const BasicString&);  // _ZN3bmw11BasicStringIcEaSERKS1_
 };
 
@@ -209,6 +210,10 @@ public:
     // Return value, if any, unknown; unused.
     void triggerEvent(unsigned int event);                                // _ZN3bmw9PluginApp12triggerEventEj 0x5444
     void triggerEvent(unsigned int event, const Parcel& value);           // _ZN3bmw9PluginApp12triggerEventEjRKNS_6ParcelE 0x5464
+
+    void cdsAddPropertyChangedEventHandler(BasicString<char>& property, unsigned int id,
+        const Delegate<bool,const BasicString<unsigned short>&>& handler);
+    void cdsRemovePropertyChangedEventHandler(BasicString<char>& property);
 
     // --- 34 primary virtuals in EXACT slot order (only params/const matter for the ABI) ---
     virtual ~PluginApp();                                                  // 0,1

@@ -12,6 +12,7 @@
 #include "gauge_core.h"
 #include "gauge_preferences.h"
 #include "sport_frame.h"
+#include "../../../entrynav/src/cds_fallback.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -46,6 +47,7 @@ class SportDeck : public bmw::PluginApp {
     double peakG_;
     uint64_t opened_, retry_;
     sport_frame frame_;
+    CdsFallback cds_;
     char labels_[12][96];
     unsigned barImg_[4];
     unsigned powerImg_, torqueImg_, gImg_;
@@ -94,6 +96,7 @@ class SportDeck : public bmw::PluginApp {
 #endif
         visible_ = false;
         ++generation_;
+        cds_.stop();
         stopWorker();
         if (socket_ >= 0) close(socket_);
         socket_ = -1;
@@ -136,12 +139,36 @@ class SportDeck : public bmw::PluginApp {
     void refresh() {
         const uint64_t now = bd_mono_ms();
         char buf[96];
+        sport_frame display = frame_;
+        bool rpm = fresh(SPORT_SIG_RPM, now, SPORT_STALE_MS);
+        bool torque = fresh(SPORT_SIG_TORQUE, now, SPORT_STALE_MS);
+        bool oil = fresh(SPORT_SIG_OIL_TEMP, now, SPORT_TEMP_STALE_MS);
+        bool coolant = fresh(SPORT_SIG_COOLANT, now, SPORT_TEMP_STALE_MS);
+        bool lateral = fresh(SPORT_SIG_GFORCE, now, SPORT_STALE_MS);
+        bool longitudinal = lateral;
+        double value;
+        if (!rpm && cds_.get(CdsFallback::RPM, value)) {
+            display.rpm = static_cast<unsigned>(value);
+            rpm = true;
+        }
+        if (!torque) torque = cds_.get(CdsFallback::TORQUE, display.torque_nm);
+        if (!oil) oil = cds_.get(CdsFallback::OIL, display.oil_temp_c);
+        if (!coolant) coolant = cds_.get(CdsFallback::COOLANT, display.coolant_c);
+        if (!lateral && cds_.get(CdsFallback::LAT_ACCEL, value)) {
+            display.lat_g = value / 9.80665;
+            lateral = true;
+        }
+        if (!longitudinal && cds_.get(CdsFallback::LON_ACCEL, value)) {
+            display.lon_g = value / 9.80665;
+            longitudinal = true;
+        }
+        display.power_hp = sport_compute_hp(display.torque_nm, display.rpm);
 
         /* Power */
         unsigned lStep = 0u;
-        if (fresh(SPORT_SIG_TORQUE, now, SPORT_STALE_MS) && fresh(SPORT_SIG_RPM, now, SPORT_STALE_MS)) {
-            snprintf(buf, sizeof buf, "%.0f hp", frame_.power_hp);
-            lStep = sport_step(frame_.power_hp, 0.0, static_cast<double>(kHpScales[hpIdx_]), SPORT_POWER_BAR_STEPS);
+        if (torque && rpm) {
+            snprintf(buf, sizeof buf, "%.0f hp", display.power_hp);
+            lStep = sport_step(display.power_hp, 0.0, static_cast<double>(kHpScales[hpIdx_]), SPORT_POWER_BAR_STEPS);
         } else {
             strcpy(buf, "--");
         }
@@ -153,9 +180,9 @@ class SportDeck : public bmw::PluginApp {
 
         /* Torque */
         unsigned rStep = 0u;
-        if (fresh(SPORT_SIG_TORQUE, now, SPORT_STALE_MS)) {
-            snprintf(buf, sizeof buf, "%.0f Nm", frame_.torque_nm);
-            rStep = sport_step(frame_.torque_nm, 0.0, static_cast<double>(kNmScales[nmIdx_]), SPORT_POWER_BAR_STEPS);
+        if (torque) {
+            snprintf(buf, sizeof buf, "%.0f Nm", display.torque_nm);
+            rStep = sport_step(display.torque_nm, 0.0, static_cast<double>(kNmScales[nmIdx_]), SPORT_POWER_BAR_STEPS);
         } else {
             strcpy(buf, "--");
         }
@@ -166,8 +193,8 @@ class SportDeck : public bmw::PluginApp {
         }
 
         /* RPM */
-        if (fresh(SPORT_SIG_RPM, now, SPORT_STALE_MS)) {
-            snprintf(buf, sizeof buf, "%u RPM", frame_.rpm);
+        if (rpm) {
+            snprintf(buf, sizeof buf, "%u RPM", display.rpm);
         } else {
             strcpy(buf, "-- RPM");
         }
@@ -175,31 +202,31 @@ class SportDeck : public bmw::PluginApp {
 
         /* Left Vitals: Oil Temp, Boost, Oil Press, Coolant */
         unsigned steps[4] = {0u, 0u, 0u, 0u};
-        if (fresh(SPORT_SIG_OIL_TEMP, now, SPORT_TEMP_STALE_MS)) {
-            double v = metric_ ? frame_.oil_temp_c : frame_.oil_temp_c * 1.8 + 32.0;
+        if (oil) {
+            double v = metric_ ? display.oil_temp_c : display.oil_temp_c * 1.8 + 32.0;
             snprintf(buf, sizeof buf, "%.0f %s", v, metric_ ? "\260C" : "\260F");
-            steps[0] = sport_step(frame_.oil_temp_c, 50.0, 150.0, SPORT_BAR_STEPS);
+            steps[0] = sport_step(display.oil_temp_c, 50.0, 150.0, SPORT_BAR_STEPS);
         } else strcpy(buf, "--");
         setText(5u, buf);
 
         if (fresh(SPORT_SIG_BOOST, now, SPORT_STALE_MS)) {
-            double v = metric_ ? frame_.boost_bar : frame_.boost_bar * 14.5037738;
+            double v = metric_ ? display.boost_bar : display.boost_bar * 14.5037738;
             snprintf(buf, sizeof buf, metric_ ? "%.2f bar" : "%.1f psi", v);
-            steps[1] = sport_step(frame_.boost_bar, 0.0, 2.0, SPORT_BAR_STEPS);
+            steps[1] = sport_step(display.boost_bar, 0.0, 2.0, SPORT_BAR_STEPS);
         } else strcpy(buf, "--");
         setText(6u, buf);
 
         if (fresh(SPORT_SIG_OIL_PRESS, now, SPORT_STALE_MS)) {
-            double v = metric_ ? frame_.oil_press_bar : frame_.oil_press_bar * 14.5037738;
+            double v = metric_ ? display.oil_press_bar : display.oil_press_bar * 14.5037738;
             snprintf(buf, sizeof buf, metric_ ? "%.1f bar" : "%.0f psi", v);
-            steps[2] = sport_step(frame_.oil_press_bar, 0.0, 7.0, SPORT_BAR_STEPS);
+            steps[2] = sport_step(display.oil_press_bar, 0.0, 7.0, SPORT_BAR_STEPS);
         } else strcpy(buf, "--");
         setText(7u, buf);
 
-        if (fresh(SPORT_SIG_COOLANT, now, SPORT_TEMP_STALE_MS)) {
-            double v = metric_ ? frame_.coolant_c : frame_.coolant_c * 1.8 + 32.0;
+        if (coolant) {
+            double v = metric_ ? display.coolant_c : display.coolant_c * 1.8 + 32.0;
             snprintf(buf, sizeof buf, "%.0f %s", v, metric_ ? "\260C" : "\260F");
-            steps[3] = sport_step(frame_.coolant_c, 50.0, 130.0, SPORT_BAR_STEPS);
+            steps[3] = sport_step(display.coolant_c, 50.0, 130.0, SPORT_BAR_STEPS);
         } else strcpy(buf, "--");
         setText(8u, buf);
 
@@ -213,20 +240,26 @@ class SportDeck : public bmw::PluginApp {
 
         /* Right Panel: 2D G-Force */
         unsigned gIdx = SPORT_G_GRID * SPORT_G_GRID; // transparent when DSC has no sample
-        if (fresh(SPORT_SIG_GFORCE, now, SPORT_STALE_MS)) {
-            double mag = sqrt(frame_.lat_g * frame_.lat_g + frame_.lon_g * frame_.lon_g);
+        if (lateral && longitudinal) {
+            double mag = sqrt(display.lat_g * display.lat_g + display.lon_g * display.lon_g);
             if (mag > peakG_) peakG_ = mag;
-            gIdx = sport_gforce_index(frame_.lat_g, frame_.lon_g);
-            snprintf(buf, sizeof buf, "%+.2f g", frame_.lat_g);
+            gIdx = sport_gforce_index(display.lat_g, display.lon_g);
+            snprintf(buf, sizeof buf, "%+.2f g", display.lat_g);
             setText(9u, buf);
-            snprintf(buf, sizeof buf, "%+.2f g", frame_.lon_g);
+            snprintf(buf, sizeof buf, "%+.2f g", display.lon_g);
             setText(10u, buf);
             snprintf(buf, sizeof buf, "Peak  %.2f g", peakG_);
         } else {
-            setText(9u, "--");
-            setText(10u, "--");
+            if (lateral) {
+                snprintf(buf, sizeof buf, "%+.2f g", display.lat_g);
+                setText(9u, buf);
+            } else setText(9u, "--");
+            if (longitudinal) {
+                snprintf(buf, sizeof buf, "%+.2f g", display.lon_g);
+                setText(10u, buf);
+            } else setText(10u, "--");
             if (peakG_ > 0.0) snprintf(buf, sizeof buf, "Peak  %.2f g", peakG_);
-            else strcpy(buf, "Waiting for DSC");
+            else strcpy(buf, "Waiting for motion data");
         }
         setText(11u, buf);
         if (kImgGForceFirst + gIdx != gImg_) {
@@ -237,8 +270,10 @@ class SportDeck : public bmw::PluginApp {
 
     void tick() {
         reap();
-        if (!visible_ || socket_ < 0) return;
         const uint64_t now = bd_mono_ms();
+        cds_.poll(now);
+        if (!visible_) return;
+        if (socket_ < 0) { refresh(); return; }
         if (child_ <= 0 && now >= retry_) {
             const DiagnosticGateway gateway(kGatewayFile);
             const char* args[] = {kWorker, "--host", gateway.host(), 0};
@@ -343,7 +378,8 @@ public:
 #endif
         loadPrefs();
         socket_ = gauge_bind(SPORT_PORT);
-        if (socket_ < 0) return false;
+        cds_.start(*this, (1u << CdsFallback::ENGINE_RPM) | (1u << CdsFallback::ENGINE_TORQUE) |
+                          (1u << CdsFallback::TEMPERATURE) | (1u << CdsFallback::ACCELERATION), bd_mono_ms());
         typedef bmw::Delegate<bool, const bmw::Parcel&> Handler;
         Handler show;
         show.m_obj = this;
@@ -377,9 +413,9 @@ public:
         if (key != kPollKey) return bmw::PluginApp::invokeDataUpdate(key, data);
         unsigned gen;
         if (!data.readUInt32(gen)) return false;
-        if (socket_ < 0 || gen != generation_) return true;
+        if (gen != generation_) return true;
         tick();
-        if (socket_ >= 0 && gen == generation_) postPoll();
+        if (gen == generation_) postPoll();
         return true;
     }
 };

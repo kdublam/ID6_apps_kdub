@@ -1,0 +1,5 @@
+# country Tajikistan
+# iso TJ
+# date 2026-12-19
+# lat lon limit direction kind
+40.184955 68.685859 70 -1 1

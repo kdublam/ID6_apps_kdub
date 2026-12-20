@@ -1,0 +1,8 @@
+# country Liechtenstein
+# iso LI
+# date 2026-12-19
+# lat lon limit direction kind
+47.125505 9.523556 50 -1 1
+47.198478 9.542991 50 -1 1
+47.208882 9.553875 50 -1 1
+47.210260 9.504194 0 -1 1

@@ -16,7 +16,6 @@
   "libShiftDeck.so",
   "libSportDeck.so",
   "libWarmDeck.so",
-  "libWiredCarPlay.so",
   "libXDriveControl.so"
  ],
  "frameworks": {
@@ -131,6 +130,14 @@
     "_ZN3bmw9PluginApp23invokeVoiceStateChangedEt": {
      "bytes": 32,
      "prefix_sha256": "5991f0b16c715147d371e47f77fca88d8ccbf9bed964941c31b7ac61d84b0c37"
+    },
+    "_ZN3bmw9PluginApp33cdsAddPropertyChangedEventHandlerERNS_11BasicStringIcEEjRKNS_8DelegateIbRKNS1_ItEEvvvEE": {
+     "bytes": 76,
+     "prefix_sha256": "c23ba22edc14da0505d12bd18d9db708aa6d6d923b65cc5c2da58774b2bd5e5d"
+    },
+    "_ZN3bmw9PluginApp36cdsRemovePropertyChangedEventHandlerERNS_11BasicStringIcEE": {
+     "bytes": 84,
+     "prefix_sha256": "77b447a9298f482279f32e1ab9a2f002894899588a2c593abd0802f0ec7feca5"
     },
     "_ZN3bmw9PluginApp4initEv": {
      "bytes": 48,

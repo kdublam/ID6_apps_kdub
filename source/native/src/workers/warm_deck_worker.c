@@ -48,8 +48,6 @@ int main(int argc, char **argv) {
     struct warm_frame frame;
     memset(&frame,0,sizeof frame);
     diag_link_signals();
-    if (cfg.transport == DIAG_AUTO && native_android_auto_installed())
-        cfg.transport = DIAG_HSFZ;
     diag_link_init(&link,&cfg);
     while (diag_running && getppid()==parent && (!cycles || count<cycles)) {
         if (diag_link_up(&link)) {

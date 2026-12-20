@@ -1,0 +1,477 @@
+diff --git a/build.sh b/build.sh
+index fa587a8..f8d83ee 100755
+--- a/build.sh
++++ b/build.sh
+@@ -56,7 +56,7 @@ app = ET.fromstring(text[text.index('<pluginApps'):]).find('pluginApp')
+ # HUD type >" (120), "Restart CarPlay" (144), "iDrive control >" (40), "Restart to apply" (9); 41 only "Touchpad >" (43); 44 only
+ # "Enable touchpad" (7) and "Touchpad sensitivity >" (49): iDrive 6's own touchpad, set up in carplay.ini (1.5.0, issue #29)
+ keep_states = {20, 81, 93, 121, 41, 44, 50}
+-keep_rows = {20: {8, 80, 120, 144, 40, 9}, 41: {43}, 44: {7, 49}}
++keep_rows = {20: {8, 80, 120, 144, 40, 9, 200}, 41: {43}, 44: {7, 49}}
+ states = app.find('hmiStates')
+ for st in list(states):
+     if int(st.get('id')) not in keep_states:
+diff --git a/plugin/CarPlayMenu.xml b/plugin/CarPlayMenu.xml
+index c754370..1aa8748 100644
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -1,175 +1,230 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+-<!-- CarPlay Advanced Settings (src/cpm.cpp). Media/Radio row placed right after "Now playing in Apple CarPlay"
+-     (focus ID 8195 of ST_Ent_Selection, state 20) with the HMI's "entry button everywhere": applicationType Custom + insertStateID
+-     + insertAfterFocusID. Options are checkboxes (raAction + raBoolModel), submenus are buttons with an hmiAction, the sensitivity
+-     levels radio buttons (raBoolModel, set by the plugin). Texts in CarPlayMenu_ALL_Texts.zip (src/texts.py),
+-     the entry row's icon (image 56001) in CarPlayMenu_ALL_Images.zip (src/menu_icon.png).
+-       20 CarPlay Advanced Settings: Full-screen CarPlay, CarPlay directions in HUD, HUD effects >, Car and HUD type >,
+-          Restart CarPlay, iDrive control >, Restart to apply
+-       81   HUD effects: Effect colour >, Fill toward the turn, Blink near the turn, HUD debug log
+-       93     Effect colour: Orange, Grey, Black
+-      121   Car and HUD type: Automatic, BMW 6WA cluster, BMW 6WB cluster, BMW 6WB cluster + HUD, BMW 6WB, HUD only, MINI
+-       41   iDrive control: Enable knob tilts, Touchpad >, Enable rotation as zoom
+-       44     Touchpad: Enable touchpad, Tap touchpad as click, Touchpad sensitivity >, Two fingers tap to back
+-       50       Touchpad sensitivity: Low, Medium, High -->
+ <pluginApps>
+-  <pluginApp applicationType="Custom" insertStateID="20" insertAfterFocusID="8195" text="CarPlay Advanced Settings" textModel="10">
+-    <entryButton action="2" id="1" model="10" imageModel="153" text="CarPlay Advanced Settings"/>
++  <pluginApp applicationType="Custom" insertStateID="20" insertAfterFocusID="8195" text="CarPlayDeck" textModel="10">
++    <entryButton action="2" id="1" model="10" imageModel="153" text="CarPlayDeck" />
+     <actions>
+       <combinedAction id="2">
+         <actions>
+-          <raAction id="3"/>
+-          <hmiAction id="4" target="20"/>
++          <raAction id="3" />
++          <hmiAction id="4" target="20" />
+         </actions>
+       </combinedAction>
+-      <raAction id="5"/>
+-      <hmiAction id="40" target="41"/>
+-      <raAction id="8"/>
+-      <raAction id="9"/>
+-      <raAction id="6"/>
+-      <hmiAction id="43" target="44"/>
+-      <raAction id="61"/>
+-      <raAction id="7"/>
+-      <raAction id="46"/>
+-      <hmiAction id="49" target="50"/>
+-      <raAction id="30"/>
+-      <raAction id="52"/>
+-      <raAction id="53"/>
+-      <raAction id="54"/>
+-      <hmiAction id="80" target="81"/>
+-      <raAction id="84"/>
+-      <raAction id="88"/>
+-      <hmiAction id="92" target="93"/>
+-      <raAction id="96"/>
+-      <raAction id="97"/>
+-      <raAction id="98"/>
+-      <raAction id="108"/>
+-      <hmiAction id="120" target="121"/>
+-      <raAction id="124"/>
+-      <raAction id="125"/>
+-      <raAction id="126"/>
+-      <raAction id="127"/>
+-      <raAction id="128"/>
+-      <raAction id="147"/>
+-      <raAction id="144"/>
++      <raAction id="5" />
++      <hmiAction id="40" target="41" />
++      <raAction id="8" />
++      <raAction id="9" />
++      <raAction id="6" />
++      <hmiAction id="43" target="44" />
++      <raAction id="61" />
++      <raAction id="7" />
++      <raAction id="46" />
++      <hmiAction id="49" target="50" />
++      <raAction id="30" />
++      <raAction id="52" />
++      <raAction id="53" />
++      <raAction id="54" />
++      <hmiAction id="80" target="81" />
++      <raAction id="84" />
++      <raAction id="88" />
++      <hmiAction id="92" target="93" />
++      <raAction id="96" />
++      <raAction id="97" />
++      <raAction id="98" />
++      <raAction id="108" />
++      <hmiAction id="120" target="121" />
++      <raAction id="124" />
++      <raAction id="125" />
++      <raAction id="126" />
++      <raAction id="127" />
++      <raAction id="128" />
++      <raAction id="147" />
++      <raAction id="144" />
++      <raAction id="200" />
+     </actions>
+     <models>
+-      <imageIdModel id="153" imageId="56001"/>
+-      <textIdModel id="10" textId="1"><synonyms/></textIdModel>
+-      <textIdModel id="11" textId="2"><synonyms/></textIdModel>
+-      <raBoolModel id="12"/>
+-      <textIdModel id="42" textId="9"><synonyms/></textIdModel>
+-      <textIdModel id="15" textId="5"><synonyms/></textIdModel>
+-      <raBoolModel id="19"/>
+-      <textIdModel id="16" textId="6"><synonyms/></textIdModel>
+-      <textIdModel id="13" textId="3"><synonyms/></textIdModel>
+-      <raBoolModel id="17"/>
+-      <textIdModel id="45" textId="10"><synonyms/></textIdModel>
+-      <textIdModel id="63" textId="16"><synonyms/></textIdModel>
+-      <raBoolModel id="62"/>
+-      <textIdModel id="14" textId="4"><synonyms/></textIdModel>
+-      <raBoolModel id="18"/>
+-      <textIdModel id="48" textId="11"><synonyms/></textIdModel>
+-      <raBoolModel id="47"/>
+-      <textIdModel id="51" textId="12"><synonyms/></textIdModel>
+-      <textIdModel id="34" textId="7"><synonyms/></textIdModel>
+-      <raBoolModel id="32"/>
+-      <textIdModel id="58" textId="13"><synonyms/></textIdModel>
+-      <textIdModel id="59" textId="14"><synonyms/></textIdModel>
+-      <textIdModel id="60" textId="15"><synonyms/></textIdModel>
+-      <raBoolModel id="55"/>
+-      <raBoolModel id="56"/>
+-      <raBoolModel id="57"/>
+-      <textIdModel id="82" textId="18"><synonyms/></textIdModel>
+-      <textIdModel id="86" textId="19"><synonyms/></textIdModel>
+-      <raBoolModel id="85"/>
+-      <textIdModel id="90" textId="20"><synonyms/></textIdModel>
+-      <raBoolModel id="89"/>
+-      <textIdModel id="94" textId="21"><synonyms/></textIdModel>
+-      <textIdModel id="102" textId="22"><synonyms/></textIdModel>
+-      <textIdModel id="103" textId="23"><synonyms/></textIdModel>
+-      <textIdModel id="104" textId="24"><synonyms/></textIdModel>
+-      <raBoolModel id="99"/>
+-      <raBoolModel id="100"/>
+-      <raBoolModel id="101"/>
+-      <raBoolModel id="109"/>
+-      <textIdModel id="110" textId="25"><synonyms/></textIdModel>
+-      <textIdModel id="122" textId="26"><synonyms/></textIdModel>
+-      <textIdModel id="134" textId="27"><synonyms/></textIdModel>
+-      <textIdModel id="135" textId="28"><synonyms/></textIdModel>
+-      <textIdModel id="136" textId="29"><synonyms/></textIdModel>
+-      <textIdModel id="137" textId="30"><synonyms/></textIdModel>
+-      <textIdModel id="138" textId="31"><synonyms/></textIdModel>
+-      <textIdModel id="149" textId="33"><synonyms/></textIdModel>
+-      <raBoolModel id="129"/>
+-      <raBoolModel id="130"/>
+-      <raBoolModel id="131"/>
+-      <raBoolModel id="132"/>
+-      <raBoolModel id="133"/>
+-      <raBoolModel id="148"/>
+-      <textIdModel id="145" textId="32"><synonyms/></textIdModel>
+-      <raIntModel id="151" modelType="NativeStateID" value="3"/>
++      <imageIdModel id="153" imageId="56001" />
++      <textIdModel id="10" textId="1">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="11" textId="2">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="12" />
++      <textIdModel id="42" textId="9">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="15" textId="5">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="19" />
++      <textIdModel id="16" textId="6">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="13" textId="3">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="17" />
++      <textIdModel id="45" textId="10">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="63" textId="16">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="62" />
++      <textIdModel id="14" textId="4">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="18" />
++      <textIdModel id="48" textId="11">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="47" />
++      <textIdModel id="51" textId="12">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="34" textId="7">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="32" />
++      <textIdModel id="58" textId="13">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="59" textId="14">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="60" textId="15">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="55" />
++      <raBoolModel id="56" />
++      <raBoolModel id="57" />
++      <textIdModel id="82" textId="18">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="86" textId="19">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="85" />
++      <textIdModel id="90" textId="20">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="89" />
++      <textIdModel id="94" textId="21">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="102" textId="22">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="103" textId="23">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="104" textId="24">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="99" />
++      <raBoolModel id="100" />
++      <raBoolModel id="101" />
++      <raBoolModel id="109" />
++      <textIdModel id="110" textId="25">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="122" textId="26">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="134" textId="27">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="135" textId="28">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="136" textId="29">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="137" textId="30">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="138" textId="31">
++        <synonyms />
++      </textIdModel>
++      <textIdModel id="149" textId="33">
++        <synonyms />
++      </textIdModel>
++      <raBoolModel id="129" />
++      <raBoolModel id="130" />
++      <raBoolModel id="131" />
++      <raBoolModel id="132" />
++      <raBoolModel id="133" />
++      <raBoolModel id="148" />
++      <textIdModel id="145" textId="32">
++        <synonyms />
++      </textIdModel>
++      <raIntModel id="151" modelType="NativeStateID" value="3" />
++      <raBoolModel id="201" />
++      <textIdModel id="202" textId="34">
++        <synonyms />
++      </textIdModel>
+     </models>
+     <events>
+-      <focusEvent id="152" targetModel="151"/>
++      <focusEvent id="152" targetModel="151" />
+     </events>
+     <hmiStates>
+-      <hmiState id="20" text="CarPlay Advanced Settings" textModel="10">
++      <hmiState id="20" text="CarPlayDeck" textModel="10">
+         <components>
+-          <checkbox action="5" id="21" model="12" text="" textModel="11"/>
+-          <checkbox action="8" id="24" model="19" text="" textModel="15"/>
+-          <button action="80" id="83" model="82" text=""/>
+-          <button action="120" id="123" model="122" text=""/>
+-          <button action="144" id="146" model="145" text=""/>
+-          <button action="40" id="70" model="42" text=""/>
+-          <button action="9" id="25" model="16" text=""/>
++          <checkbox action="5" id="21" model="12" text="" textModel="11" />
++          <checkbox action="8" id="24" model="19" text="" textModel="15" />
++          <button action="80" id="83" model="82" text="" />
++          <button action="120" id="123" model="122" text="" />
++          <button action="144" id="146" model="145" text="" />
++          <button action="40" id="70" model="42" text="" />
++          <button action="9" id="25" model="16" text="" />
++          <checkbox action="200" id="203" model="201" text="" textModel="202" />
+         </components>
+       </hmiState>
+       <hmiState id="41" text="iDrive control" textModel="42">
+         <components>
+-          <checkbox action="6" id="22" model="17" text="" textModel="13"/>
+-          <button action="43" id="71" model="45" text=""/>
+-          <checkbox action="61" id="72" model="62" text="" textModel="63"/>
++          <checkbox action="6" id="22" model="17" text="" textModel="13" />
++          <button action="43" id="71" model="45" text="" />
++          <checkbox action="61" id="72" model="62" text="" textModel="63" />
+         </components>
+       </hmiState>
+       <hmiState id="44" text="Touchpad" textModel="45">
+         <components>
+-          <checkbox action="7" id="23" model="18" text="" textModel="14"/>
+-          <checkbox action="46" id="73" model="47" text="" textModel="48"/>
+-          <button action="49" id="74" model="51" text=""/>
+-          <checkbox action="30" id="26" model="32" text="" textModel="34"/>
++          <checkbox action="7" id="23" model="18" text="" textModel="14" />
++          <checkbox action="46" id="73" model="47" text="" textModel="48" />
++          <button action="49" id="74" model="51" text="" />
++          <checkbox action="30" id="26" model="32" text="" textModel="34" />
+         </components>
+       </hmiState>
+       <hmiState id="81" text="HUD effects" textModel="82">
+         <components>
+-          <button action="92" id="95" model="94" text=""/>
+-          <checkbox action="84" id="87" model="85" text="" textModel="86"/>
+-          <checkbox action="88" id="91" model="89" text="" textModel="90"/>
+-          <checkbox action="108" id="111" model="109" text="" textModel="110"/>
++          <button action="92" id="95" model="94" text="" />
++          <checkbox action="84" id="87" model="85" text="" textModel="86" />
++          <checkbox action="88" id="91" model="89" text="" textModel="90" />
++          <checkbox action="108" id="111" model="109" text="" textModel="110" />
+         </components>
+       </hmiState>
+       <hmiState id="121" text="Car and HUD type" textModel="122">
+         <components>
+-          <radiobutton action="124" id="139" model="129" text="" textModel="134"/>
+-          <radiobutton action="125" id="140" model="130" text="" textModel="135"/>
+-          <radiobutton action="126" id="141" model="131" text="" textModel="136"/>
+-          <radiobutton action="127" id="142" model="132" text="" textModel="137"/>
+-          <radiobutton action="147" id="150" model="148" text="" textModel="149"/>
+-          <radiobutton action="128" id="143" model="133" text="" textModel="138"/>
++          <radiobutton action="124" id="139" model="129" text="" textModel="134" />
++          <radiobutton action="125" id="140" model="130" text="" textModel="135" />
++          <radiobutton action="126" id="141" model="131" text="" textModel="136" />
++          <radiobutton action="127" id="142" model="132" text="" textModel="137" />
++          <radiobutton action="147" id="150" model="148" text="" textModel="149" />
++          <radiobutton action="128" id="143" model="133" text="" textModel="138" />
+         </components>
+       </hmiState>
+       <hmiState id="93" text="Effect colour" textModel="94">
+         <components>
+-          <radiobutton action="96" id="105" model="99" text="" textModel="102"/>
+-          <radiobutton action="97" id="106" model="100" text="" textModel="103"/>
+-          <radiobutton action="98" id="107" model="101" text="" textModel="104"/>
++          <radiobutton action="96" id="105" model="99" text="" textModel="102" />
++          <radiobutton action="97" id="106" model="100" text="" textModel="103" />
++          <radiobutton action="98" id="107" model="101" text="" textModel="104" />
+         </components>
+       </hmiState>
+       <hmiState id="50" text="Touchpad sensitivity" textModel="51">
+         <components>
+-          <radiobutton action="52" id="75" model="55" text="" textModel="58"/>
+-          <radiobutton action="53" id="76" model="56" text="" textModel="59"/>
+-          <radiobutton action="54" id="77" model="57" text="" textModel="60"/>
++          <radiobutton action="52" id="75" model="55" text="" textModel="58" />
++          <radiobutton action="53" id="76" model="56" text="" textModel="59" />
++          <radiobutton action="54" id="77" model="57" text="" textModel="60" />
+         </components>
+       </hmiState>
+     </hmiStates>
+diff --git a/src/cpm.cpp b/src/cpm.cpp
+index d41ab79..e2a471c 100644
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -213,6 +213,7 @@ enum {
+   OPT_FILL,
+   OPT_BLINK,
+   OPT_HUDDBG,
++  OPT_EXT,
+   OPT_N
+ };
+ Option g_options[OPT_N] = {
+@@ -226,6 +227,7 @@ Option g_options[OPT_N] = {
+   { "hud_fill", 84, 85, "Fill toward the turn", false },
+   { "hud_blink", 88, 89, "Blink near the turn", false },
+   { "hud_debug", 108, 109, "HUD debug log", false },  // hud.h checks the file every 5 s: in the HMI and in mm-ipod (HUD-only)
++  { "extended_guidance", 200, 201, "Extended HUD guidance", false },
+ };
+ const unsigned kActRestart = 9;
+ bool g_media, g_padTilts;  // test switches media_gestures, touchpad_tilts
+@@ -1537,7 +1539,7 @@ struct Shadow {
+   const char *sys, *bin, *wrap, *preload, *pre, *label;
+ };
+ const Shadow kRouteGuidanceShadow = {
+-  kMmipod, kMmipodBin, kMmipodWrap, kRghook, "[ -d /var/iap ] || mkdir -p /var/iap\n", "route guidance: mm-ipod"
++  kMmipod, kMmipodBin, kMmipodWrap, kRghook, "[ -d /var/iap ] || mkdir -p /var/iap\nif [ -f $R/carplaymenu/extended_guidance ] && [ -x /fs/sda1/opt/carplaydeck-extended/run.sh ]; then exec /bin/ksh /fs/sda1/opt/carplaydeck-extended/run.sh $R/carplaymenu/bin/mm-ipod \"$@\"; fi\n", "route guidance: mm-ipod"
+ };
+ // "Remap iDrive touch panel", two-finger pinch: libcppinch.so (src/pinch.c) in Connectivity replaces CarPlay's touchpad HID
+ // with a two-finger one; the second finger comes from the file touchHook writes (kPad).
+@@ -1715,7 +1717,7 @@ const bool kHudOnly = true;
+ const bool kHudOnly = false;
+ #endif
+ inline bool inHudMenu(int i) {
+-  return i == OPT_HUD || i == OPT_FILL || i == OPT_BLINK || i == OPT_HUDDBG || i == OPT_PAD;
++  return i == OPT_HUD || i == OPT_FILL || i == OPT_BLINK || i == OPT_HUDDBG || i == OPT_PAD || i == OPT_EXT;
+ }
+ // The HUD-only menu's "Enable touchpad" and "Touchpad sensitivity" (1.5.0, issue #29: BMW F06, iDrive 6 HMI ID5_2403-525-2403A
+ // Build 1, a --hud install): iDrive 6's HMI passes the touchpad to CarPlay itself, but Connectivity's carplay.ini there had no
+@@ -1816,6 +1818,7 @@ bool toggle(int i) {
+     logLine(b);
+     return true;
+   }
++  if (i == OPT_EXT) { return true; }
+   if (i == OPT_HUDDBG) {  // no restart: the HUD (here, or in mm-ipod with the HUD-only menu) sees the file within 5 s
+     char b[200];
+     snprintf(b, sizeof b, "CarPlayMenu: %s -> %s (HUDTerminal calls and answers go to %s)", g_options[i].label, on ? "ON" : "OFF",
+@@ -1995,6 +1998,7 @@ bool onHud(void *, const bmw::Parcel &) {
+ bool onFill(void *, const bmw::Parcel &) {
+   return toggle(OPT_FILL);
+ }
++bool onExtended(void *, const bmw::Parcel &) { return toggle(OPT_EXT); }
+ bool onHudDbg(void *, const bmw::Parcel &) {
+   return toggle(OPT_HUDDBG);
+ }
+@@ -2067,7 +2071,7 @@ void *g_vtbl[2 + kVtblSlots];
+ 
+ bool appOnInit(bmw::PluginApp *self) {
+   typedef bool (*Stub)(void *, const bmw::Parcel &);
+-  static const Stub stubs[OPT_N] = { onFullscreen, onKnob, onPad, onTap, onTwo, onZoom, onHud, onFill, onBlink, onHudDbg };
++  static const Stub stubs[OPT_N] = { onFullscreen, onKnob, onPad, onTap, onTwo, onZoom, onHud, onFill, onBlink, onHudDbg, onExtended };
+   static const Stub sens[3] = { onSensLow, onSensMid, onSensHigh };
+   for (int i = 0; i < OPT_N; i++) {
+     if (kHudOnly && !inHudMenu(i))
+diff --git a/src/texts.py b/src/texts.py
+index 4c6b174..174bb94 100644
+--- a/src/texts.py
++++ b/src/texts.py
+@@ -7,7 +7,8 @@ missing there is English. Run by build.sh, which gives a second path for CarPlay
+ import os, sys, zipfile
+ 
+ TEXTS = {
+-    1: 'CarPlay Advanced Settings',
++    1: 'CarPlayDeck',
++    34: 'Extended HUD (Waze / high guidance)',
+     # rows, in menu order (submenus indented)
+     2: 'Full-screen CarPlay',
+     5: 'CarPlay directions in HUD',
+@@ -44,7 +45,7 @@ LANGS = ['de', 'en-UK', 'en-US', 'es-ES', 'es-US', 'fr-CA', 'fr-FR', 'it', 'nl-N
+ # Chinese head units: simplified (zh-CN, zh: the files tangshijiao's build used, shown in an F35's menu) and traditional (zh-TW)
+ ZH_HANS = {
+     100000: '中文',
+-    1: 'CarPlay 高级设置',
++    1: 'CarPlayDeck',
+     2: '全屏 CarPlay',
+     5: '在仪表和 HUD 显示 CarPlay 导航',
+     18: 'HUD 效果',
+@@ -78,7 +79,7 @@ ZH_HANS = {
+ }
+ ZH_HANT = {
+     100000: '繁體中文',
+-    1: 'CarPlay 進階設定',
++    1: 'CarPlayDeck',
+     2: '全螢幕 CarPlay',
+     5: '在儀表和 HUD 顯示 CarPlay 導航',
+     18: 'HUD 效果',

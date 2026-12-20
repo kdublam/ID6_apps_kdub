@@ -1,6 +1,7 @@
 // LaunchDeck: standing-start and rolling acceleration timers. Read-only: it reuses ShiftDeck's speed worker,
 // which polls OBD PID 0x0D from the DME on its own UDP port.
 #include "plugin_factory.h"
+#include "cds_fallback.h"
 #include "diagnostic_worker.h"
 #include "diagnostic_gateway.h"
 #include "drive_frame.h"
@@ -40,6 +41,8 @@ class LaunchDeck : public bmw::PluginApp {
     bool visible_;
     uint64_t retry_at_, opened_;
     drive_frame frame_;
+    CdsFallback cds_;
+    bool cds_mode_;
     launch_timer timer_;
     LaunchRecords records_;
     bool new_best_;
@@ -60,6 +63,7 @@ class LaunchDeck : public bmw::PluginApp {
     void shutdown() {
         visible_ = false;
         ++generation_;
+        cds_.stop();
         stopChild();
         if (socket_ >= 0) { close(socket_); socket_ = -1; }
     }
@@ -102,8 +106,13 @@ class LaunchDeck : public bmw::PluginApp {
 
     void draw(uint64_t now) {
         bool live = visible_ && frame_.sampled_ms && frame_.sampled_ms <= now &&
-                    now - frame_.sampled_ms < DRIVE_STALE_MS;
+                    now - frame_.sampled_ms < DRIVE_STALE_MS && frame_.kph>=0;
         int kph = live ? frame_.kph : -1;
+        double speedValue;
+        if (visible_ && !live && cds_.get(CdsFallback::SPEED,speedValue)) {
+            live=true;
+            kph=static_cast<int>(speedValue);
+        }
 
         unsigned status = statusFor(live);
         if (status != shown_status_) {
@@ -143,8 +152,16 @@ class LaunchDeck : public bmw::PluginApp {
     }
 
     void feed(uint64_t now) {
-        bool live = frame_.sampled_ms && frame_.sampled_ms <= now && now - frame_.sampled_ms < DRIVE_STALE_MS;
-        int event = lt_update(&timer_, live ? frame_.sampled_ms : now, live ? frame_.kph : -1);
+        const bool live=frame_.sampled_ms && frame_.sampled_ms<=now && now-frame_.sampled_ms<DRIVE_STALE_MS && frame_.kph>=0;
+        double speed=0;
+        const bool native=!live && cds_.get(CdsFallback::SPEED,speed);
+        if (native!=cds_mode_) {
+            // Do not combine timestamps from two independent speed sources in one run.
+            lt_set_mode(&timer_,mode_);
+            cds_mode_=native;
+        }
+        const int kph=live ? frame_.kph : native ? static_cast<int>(speed) : -1;
+        const int event=lt_update(&timer_,live ? frame_.sampled_ms : now,kph);
         if (event == LT_EV_STARTED) new_best_ = false;
         if (event != LT_EV_FINISHED) return;
         new_best_ = lt_is_better(timer_.result_ms, records_.best_ms);
@@ -157,6 +174,7 @@ class LaunchDeck : public bmw::PluginApp {
         if (!event.readBool(show) || show == visible_) return true;
         visible_ = show;
         memset(&frame_, 0, sizeof frame_);
+        cds_mode_=false;
         lt_set_mode(&timer_,mode_);
         new_best_ = false;
         if (show) { retry_at_ = 0; opened_=bd_mono_ms(); }
@@ -186,6 +204,7 @@ public:
         : PluginApp(d, name, maj, min, version, cfg, res), socket_(-1), child_(-1), generation_(0),
           visible_(false), retry_at_(0), opened_(0), new_best_(false), mode_(LT_0_60) {
         memset(&frame_, 0, sizeof frame_);
+        cds_mode_=false;
         lt_set_mode(&timer_,mode_);
         memset(&records_,0,sizeof records_);
         forgetShown();
@@ -195,6 +214,7 @@ public:
     virtual bool onInit() {
         shutdown();
         memset(&frame_, 0, sizeof frame_);
+        cds_mode_=false;
         lt_set_mode(&timer_,mode_);
         forgetShown();
         unsigned saved=LT_0_60;
@@ -228,17 +248,19 @@ public:
         action.m_exec=&Action::execImpl<LaunchDeck,&LaunchDeck::switchMode<LT_100_200> >;
         addHandler(44u,action);
         updateMode();
-        if (socket_ >= 0) postPoll();
+        cds_.start(*this,1u<<CdsFallback::ROAD_SPEED,bd_mono_ms());
+        postPoll();
         return true;
     }
     virtual bool invokeDataUpdate(unsigned key, const bmw::Parcel& data) {
         if (key != kLaunchPoll) return PluginApp::invokeDataUpdate(key, data);
         unsigned generation;
         if (!data.readUInt32(generation)) return false;
-        if (generation != generation_ || socket_ < 0) return true;
+        if (generation != generation_) return true;
         reap();
         uint64_t now = bd_mono_ms();
-        if (visible_ && child_ <= 0 && now >= retry_at_) {
+        cds_.poll(now);
+        if (socket_>=0 && visible_ && child_ <= 0 && now >= retry_at_) {
             const DiagnosticGateway gateway(kLaunchGateway);
             char port[8];
             snprintf(port, sizeof port, "%u", LAUNCH_DRIVE_PORT);
@@ -246,7 +268,7 @@ public:
             child_ = launch(args, -1);
             retry_at_ = now + 1000;
         }
-        for (unsigned i = 0; i < 8; ++i) {
+        for (unsigned i=0;socket_>=0 && i<8;++i) {
             drive_frame next;
             ssize_t n = recv(socket_, &next, sizeof next, 0);
             if (n <= 0) break;

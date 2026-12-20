@@ -2,10 +2,12 @@ package main
 
 import (
 	"bytes"
+	"encoding/xml"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -346,7 +348,7 @@ func TestInspectionAllowsUnverifiedFrameworksAndChecksActivePanel(t *testing.T) 
 	}
 	mismatch := fixture
 	mismatch.core = []byte("other core")
-	if got := inspect(mismatch, input, reportsHead); !got.Ready || !strings.Contains(got.Result, "Early beta") {
+	if got := inspect(mismatch, input, reportsHead); !got.Ready || !strings.Contains(got.Result, "Unverified firmware") {
 		t.Fatal(got)
 	}
 	fixture.display = ""
@@ -694,7 +696,7 @@ func TestCaptureOnlyProfileCanInstallAsBeta(t *testing.T) {
 	defer func() { profiles[version] = saved }()
 	got := inspect(fixture, vehicleInput{Head: "169.254.21.10", Gateway: "169.254.21.3"},
 		func(_, _ string) (string, error) { return "169.254.21.10", nil })
-	if !got.Ready || !strings.Contains(got.Result, "Early beta") {
+	if !got.Ready || !strings.Contains(got.Result, "Unverified firmware") {
 		t.Fatalf("unexpected capture-only inspection result: %+v", got)
 	}
 	if profiles["NBTevo_W20204I"] != profiles["NBTevo_V20153I"] || captureOnly["NBTevo_W20204I"] {
@@ -765,9 +767,208 @@ func TestInspectUsesApprovedFrameworkPairForFirmwareVariants(t *testing.T) {
 				app:          tc.app, core: tc.core, display: "- resolution: x=1280, y=480",
 			}
 			got := inspect(fixture, in, gateway)
-			if !got.Ready || got.Version != tc.version || strings.Contains(got.Result, "Early beta") == tc.verified {
+			if !got.Ready || got.Version != tc.version || strings.Contains(got.Result, "Unverified firmware") == tc.verified {
 				t.Fatalf("unexpected inspection: %+v", got)
 			}
 		})
+	}
+}
+
+func TestCustomFullScreenSelectionAndOptionalUpdates(t *testing.T) {
+	dir := t.TempDir()
+	runner := shellFixture{dir: dir}
+	gateway := "169.254.21.3"
+	screen := panel{1280, 480}
+	installNamed := func(names ...string) {
+		t.Helper()
+		requested, err := selectMenus(names, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		selection, err := fullScreenSelection(requested)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = installReplacing(runner, gateway, screen, false, true, selection...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	visible := func(name string) bool {
+		_, err := os.Stat(filepath.Join(dir, "Plugins", name, name+".manifest"))
+		if err != nil && !os.IsNotExist(err) {
+			t.Fatal(err)
+		}
+		return err == nil
+	}
+	runtime := filepath.Join(dir, "Plugins", "ID6LibraryLab")
+	installNamed("BoostDeck")
+	if !visible("ID6FullBoostDeck") || visible("ID6LibraryLab") || visible("ID6FullMhdMaps") {
+		t.Fatal("Unexpected visible menus")
+	}
+	if marker, err := os.ReadFile(filepath.Join(runtime, runtimeMarker)); err != nil || string(marker) != runtimeMarkerValue+"\n" {
+		t.Fatalf("Runtime marker: %q, %v", marker, err)
+	}
+	for _, app := range fullscreenApps[0].executables() {
+		if info, err := os.Stat(filepath.Join(runtime, app)); err != nil || info.Mode().Perm() != 0755 {
+			t.Fatalf("Runtime dependency %s: %v", app, err)
+		}
+	}
+	installNamed("ShiftDeck", "ID6LibraryLab", "SportDeck", "MhdMaps", "Bootmod3Suite", "MgFlasher")
+	if visible("ID6FullBoostDeck") || !visible("ID6LibraryLab") || !visible("ID6FullShiftDeck") || !visible("ID6FullSportDeck") || !visible("ID6FullMhdMaps") || !visible("ID6FullBootmod3Suite") || !visible("ID6FullMgFlasher") {
+		t.Fatal("Unexpected selected set")
+	}
+	before, err := os.ReadFile(filepath.Join(runtime, "id6-library-fullscreen-qnx"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, count, err := uninstall(runner, []plugin{fullscreenApps[0], fullscreenApps[3]})
+	if err != nil || count != 2 {
+		t.Fatalf("Uninstall returned %d, %v", count, err)
+	}
+	if visible("ID6LibraryLab") || visible("ID6FullMhdMaps") || !visible("ID6FullShiftDeck") || !visible("ID6FullSportDeck") {
+		t.Fatal("Uninstall changed unselected menus")
+	}
+	after, err := os.ReadFile(filepath.Join(runtime, "id6-library-fullscreen-qnx"))
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatal("Shared renderer changed while removing App Updates")
+	}
+	installNamed("DeckAppearance")
+	if !visible("ID6FullDeckAppearance") || visible("ID6FullShiftDeck") || visible("ID6FullSportDeck") || visible("ID6LibraryLab") {
+		t.Fatal("Replacement did not honor the selected menu")
+	}
+}
+
+func TestHUDDeckInstallAndCountryPayload(t *testing.T) {
+	dir := t.TempDir()
+	runner := shellFixture{dir: dir}
+	legacy := filepath.Join(dir, "Plugins", "HUDPlus")
+	if err := os.MkdirAll(legacy, 0755); err != nil {
+		t.Fatal(err)
+	}
+	manifest := []byte("<plugin><name>HUDPlus</name><config><dependencies><pluginAppConnector><id>239</id></pluginAppConnector></dependencies></config></plugin>")
+	if err := os.WriteFile(filepath.Join(legacy, "HUDPlus.manifest"), manifest, 0644); err != nil {
+		t.Fatal(err)
+	}
+	requested, err := selectMenus([]string{"HUDDeck"}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	selection, err := fullScreenSelection(requested)
+	if err != nil {
+		t.Fatal(err)
+	}
+	backup, err := installReplacing(runner, "169.254.21.3", panel{800, 480}, false, true, selection...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(legacy); !os.IsNotExist(err) {
+		t.Fatalf("legacy HUDPlus was not retired: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, filepath.Base(backup), "old-HUDPlus", "HUDPlus.manifest")); err != nil {
+		t.Fatal(err)
+	}
+	live := filepath.Join(dir, "Plugins", "HUDDeck")
+	for _, name := range []string{"HUDDeck.manifest", "HUDDeck.xml", "libHUDDeck.so", "hud-auto.sh", "hud-f15.so", "hud-f30.so", "hud-sport.so", "hud-sportbar-qnx", "camera-US.txt", "camera-CA.txt", "camera-UA.txt", "camera-GB.txt"} {
+		if _, err := os.Stat(filepath.Join(live, name)); err != nil {
+			t.Fatal(name, err)
+		}
+	}
+	paths, err := filepath.Glob(filepath.Join(live, "camera-*.txt"))
+	if err != nil || len(paths) != 124 {
+		t.Fatalf("country payload: %d files, %v", len(paths), err)
+	}
+	data, err := os.ReadFile(filepath.Join(live, "HUDDeck.xml"))
+	if err != nil || !bytes.Contains(data, []byte("Red light camera / speed camera")) {
+		t.Fatal("camera menu missing", err)
+	}
+	for _, name := range []string{"Tach1"} {
+		if !bytes.Contains(data, []byte(`text="`+name+`"`)) {
+			t.Fatal("HUD style missing", name)
+		}
+	}
+	for _, name := range []string{"Tach2", "Curved Tach", "Minimal", "Sequential Sport Bar", "M Sport", "Curved Sport", "Tyre pressure", "Oil and coolant", "Tyre settings"} {
+		if bytes.Contains(data, []byte(`text="`+name+`"`)) {
+			t.Fatal("obsolete HUD style remains", name)
+		}
+	}
+	var hudMenu struct {
+		Pages []struct {
+			ID         int `xml:"id,attr"`
+			Components struct {
+				Items []struct {
+					XMLName xml.Name
+					Text    string `xml:"text,attr"`
+					Action  int    `xml:"action,attr"`
+					Select  int    `xml:"selectAction,attr"`
+					Props   []struct {
+						ID    int    `xml:"id,attr"`
+						Value string `xml:"value,attr"`
+					} `xml:"properties>property"`
+				} `xml:",any"`
+			} `xml:"components"`
+		} `xml:"pluginApp>hmiStates>hmiState"`
+	}
+	if err := xml.Unmarshal(data, &hudMenu); err != nil {
+		t.Fatal(err)
+	}
+	selectActions := map[int]bool{}
+	countryActions := map[int]bool{}
+	alwaysButton := false
+	routeCount := 0
+	for _, page := range hudMenu.Pages {
+		if page.ID == 64800 {
+			continue // The menu preview has no controller actions.
+		}
+		routeCount++
+		lastY, buttonX, buttons := -1, -1, 0
+		for _, control := range page.Components.Items {
+			if control.XMLName.Local == "checkbox" {
+				t.Fatal("HUD toggles must use normal controller buttons")
+			}
+			if control.XMLName.Local != "button" {
+				continue
+			}
+			buttons++
+			routeCount++
+			if control.Select == 0 || selectActions[control.Select] {
+				t.Fatal("missing or duplicate focus action", page.ID, control.Text)
+			}
+			selectActions[control.Select] = true
+			x, y := -1, -1
+			for _, prop := range control.Props {
+				switch prop.ID {
+				case 20:
+					x, _ = strconv.Atoi(prop.Value)
+				case 21:
+					y, _ = strconv.Atoi(prop.Value)
+				}
+			}
+			if y <= lastY || x < 0 || (buttonX >= 0 && x != buttonX) {
+				t.Fatal("HUD button order is not a vertical list", page.ID, control.Text)
+			}
+			lastY, buttonX = y, x
+			if page.ID == 100 && control.Text == "Always show HUD" && control.Action == 22 {
+				alwaysButton = true
+			}
+			if control.Action >= 10000 {
+				countryActions[control.Action] = true
+			}
+		}
+		if buttons < 1 || buttons > 6 {
+			t.Fatalf("HUD page %d has %d controller rows", page.ID, buttons)
+		}
+	}
+	if !alwaysButton || len(countryActions) != 124 || routeCount > 256 {
+		t.Fatalf("unexpected HUD focus or country coverage: always=%v countries=%d routes=%d", alwaysButton, len(countryActions), routeCount)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Plugins", "ID6LibraryLab", "ID6LibraryLab.manifest")); !os.IsNotExist(err) {
+		t.Fatal("unexpected visible App Updates")
+	}
+	removal, err := fullScreenRemoval(requested)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, count, err := uninstall(runner, removal); err != nil || count != 1 {
+		t.Fatal(count, err)
 	}
 }

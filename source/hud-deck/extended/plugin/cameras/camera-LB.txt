@@ -1,0 +1,5 @@
+# country Lebanon
+# iso LB
+# date 2026-12-19
+# lat lon limit direction kind
+33.893074 35.492653 0 -1 1

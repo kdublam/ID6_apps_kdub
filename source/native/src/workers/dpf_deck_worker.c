@@ -60,7 +60,6 @@ int main(int argc,char **argv) {
     }
     if (!token || parent<=1) return 2;
     /* Match the existing native Android Auto ownership policy. */
-    if (native_android_auto_installed()) cfg.transport=DIAG_HSFZ;
     if (cfg.transport==DIAG_HSFZ && !cfg.host) return 2;
     sock=gauge_bind(DPF_ACTIVE_PORT);
     if (sock<0) return 1;

@@ -1,8 +1,8 @@
-# iDriveDeck Desktop Installer v0.7.20
+# iDriveDeck Desktop Installer v0.8.0
 
-[Download the installer](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.7.20). The macOS app supports Apple silicon and Intel Macs. On Windows, open the x64 folder for Intel or AMD PCs, or the ARM64 folder for Windows on ARM.
+[Download the installer](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.8.0). The macOS app supports Apple silicon and Intel Macs. On Windows, open the x64 folder for Intel or AMD PCs, or the ARM64 folder for Windows on ARM.
 
-## Enable temporary SSH on NBT Evo
+## Enable temporary SSH first
 
 1. Park the car, wake iDrive, and connect the computer to the car with a wired ENET adapter.
 2. Download the [Bavarian SSH Client](https://ssh.bavarian-aa.uk/) for your computer. Open it and choose **Enable SSH**. Leave the SSH IP field blank for automatic discovery unless you already know the head unit address.
@@ -11,30 +11,29 @@
 ## Check compatibility and install
 
 1. Unzip the download and open **ID6Apps Installer**. It opens a page in your browser on the local computer.
-2. For NBT Evo, choose the adapter. Leave the head unit IP blank for automatic discovery. Enter the IP in **Connection settings** if you know it or discovery fails. The installer uses the default SSH password.
-3. Select the menus you want. Choose MHD+ Suite, Bootmod3 Suite, MG Flasher, or no tuning suite. WarmDeck shows engine oil, coolant, and transmission warm-up progress. xDrive Control is experimental and depends on the DSC controller.
-4. Choose **Check compatibility**. Verify the SSH fingerprint for your head unit when prompted. For NBT Evo, the check reports the firmware profile status, display size, and diagnostic gateway. See the [compatibility matrix](https://github.com/inotbarnacle/iDriveDeck/blob/main/source/docs/COMPATIBILITY.md) for the evidence behind each profile.
+2. Choose the adapter. Leave the head unit IP blank for automatic discovery. Enter the IP in **Connection settings** if you know it or discovery fails. The installer uses the default SSH password.
+3. Select each menu you want, including any combination of tuning suites. Use Select all or Clear all to edit the entire selection. ID6 App Updates and CarPlayDeck are also optional. WarmDeck shows engine oil, coolant, and transmission warm-up progress. xDrive Control depends on the DSC controller.
+4. Choose **Check compatibility**. Verify the SSH fingerprint for your head unit when prompted. For NBT Evo, the check reports the firmware profile status, display size, and diagnostic gateway. See the [compatibility matrix](https://github.com/inotbarnacle/ID6_apps_prerelease/blob/main/source/docs/COMPATIBILITY.md) for the evidence behind each profile.
 5. Choose **Install selected menus**. Wait for verification and record the backup path. Restart iDrive while parked, then open the menus under **My Vehicle**.
-
-Display layouts follow Andreas Boehm’s measured RHMI coordinate rules.
 
 ## Uninstall
 
-1. Before removing an app, set the vehicle controls to the state you want to keep. Re-enable temporary SSH if iDrive has since rebooted.
-2. Open the installer, change **Operation** to **Uninstall**, and select only the menus you want to remove. Choose **Uninstall selected menus**.
-3. Record the backup path shown by the installer. Restart iDrive while parked and check **My Vehicle**. Follow the [restore directions](https://github.com/inotbarnacle/iDriveDeck/blob/main/AgentReadMe.md#uninstall) to move the original folder back if needed.
+1. Before removing an app, set the vehicle controls to the state you want to keep.
+   To remove iDrive Appearance, choose **Factory accent** in the app first if
+   you want to restore the stock color. Re-enable temporary SSH if iDrive has rebooted.
+2. Open the installer, change **Operation** to **Uninstall full-screen apps** (NBT Evo) or **Uninstall menus** (EntryNav2), and select only the menus you want to remove. Choose **Uninstall selected menus**.
+3. Record the backup path shown by the installer. Restart iDrive while parked and check **My Vehicle**. Follow the [restore directions](https://github.com/inotbarnacle/ID6_apps_prerelease/blob/main/AgentReadMe.md#uninstall) to move the original folder back if needed.
 
 ## Head unit choices
 
-Select **NBT Evo** for the standard menus or choose **Install full-screen
+Select **NBT Evo** and **Install full-screen
 apps** to install the independent dashboards together. The full-screen
-installer supports 800 × 480, 960 × 480, 1280 × 480, 1440 × 540 and
-1920 × 720. It detects the panel and installs the matching layout.
-Unverified NBT Evo firmware is available as early beta. Installing backs up
-the previous ID6Apps menu set and retires managed menus outside the new
-selection. HUD Gauges is retired and excluded. The full-screen installer can
-also install full-screen Bootmod3 Suite or MG Flasher instead of MHD+ Suite,
-and can add full-screen xDrive Control or HybridDeck.
+installer reads the active iDrive layer or display. It fits the RHMI controls and artwork to that aspect ratio and passes the measured pixel dimensions to the full-screen renderer. Automatic uses the compact layout if the head unit reports no usable display dimensions.
+Firmware without a verified runtime profile can also be installed. Installing backs up
+the previous ID6Apps menu set and retires managed dashboards outside the new
+selection.
+Each full-screen tuning suite and vehicle tool can be independently selected. Select iDrive Appearance
+to change any iDriveDeck app color. Factory and app accents have separate controls. SportDeck and DPFDeck are optional full-screen NBT Evo apps.
 Full-screen ShiftDeck has a 6,000–8,000 RPM
 target picker and a **Speed units** toggle under OPTIONS. The RPM number
 updates in 10 RPM steps. Standalone NBT Evo
@@ -48,10 +47,9 @@ status block recorded on an F82 M4.
 If the transmission does not return a usable value, the temperature stays blank.
 Use **OPTIONS → Temperature units** in WarmDeck to switch between Celsius and Fahrenheit.
 
-Select **EntryNav2 (early beta)** for native menus and choose 1280 × 480
-or the 6.5-inch 800 × 480 layout. Connect over wired ENET and supply the
+Select **EntryNav2** for native menus. Automatic reads the display mode from the framebuffer or DRM and centres the app artwork within the available native state. A manual override is available. Connect over wired ENET and supply the
 head unit IP and existing SSH password. The
-installer prefers an exact framework match and offers the reference beta
+installer prefers an exact framework match and offers the reference
 builds for other firmware. Each archive still checks platform, storage,
 connector conflicts, and loader dependencies before installing. Previous
 managed menus are backed up before replacement.
@@ -59,10 +57,38 @@ managed menus are backed up before replacement.
 The W2408C1R, Q2051B1R and C1643D1R test builds passed ARM QEMU plugin-loader
 checks. Confirm menu loading and vehicle functions while parked.
 
-## Recovery and updates
+## BEAMer and Road Jet
 
-If a reset leaves empty iDriveDeck folders, rerun the current installer. It backs up empty managed folders as part of the same transaction. A nonempty folder without a valid manifest needs inspection.
+BEAMer uses a speed cutoff of 8 km/h (about 5 mph). Road Jet only needs
+accelerator input and optionally reads steering.
+On NBT Evo, BEAMer tries the MOST diagnostic tunnel if ENET is unavailable.
+The head unit still needs access to the lighting controller and a vehicle
+speed reading. The installer reports a missing gateway separately from
+the SSH and display checks.
 
-For a working previous setup, record the installer's backup location before changing menus. If you need to roll back, use the matching intact transaction backup and its original folders. See [restore directions](AgentReadMe.md#uninstall).
 
-Use **My Vehicle → ID6 App Updates** on full-screen ID6 for future signed USB packages. The desktop installer installs v0.7.20.
+## iDrive Appearance
+
+Open **My Vehicle → iDrive Appearance** for snow, rain and two independent
+accent pages. **Factory UI** changes the supported BMW theme. **iDriveDeck UI**
+changes the accent bar on native iDriveDeck screens and the highlights in
+full-screen apps. Each palette shows 20 color tiles. Select iDrive Appearance under **Install full-screen apps** for its full-screen layout. The Appearance menu has both reset options and **Restart iDrive**, which uses the factory ON/OFF app reset command. Under App themes choose Default, CarPlay Style (18 selectable wallpapers and frosted glass), Frutiger, or HUD Minimal. BoostDeck bars
+and dials follow the iDriveDeck UI accent. Snow and rain stay on when you
+return to My Vehicle or the BMW main menu. Select the active effect again to
+turn it off.
+
+## CarPlayDeck
+
+Select CarPlayDeck on its own or alongside the vehicle menus. The package is included in the desktop installer.
+
+| Head unit | Features |
+| --- | --- |
+| NBT Evo (iDrive 6) | CarPlay navigation in a compatible HUD and cluster. Opens under Media/Radio. Automatic MOST or Ethernet cluster detection. Includes HUD effects, iDrive controls and the factory ON/OFF app reset. |
+| NBT Evo G-series with matching CarPlay firmware | Cluster map and zoom, or extended HUD with close-turn guidance and countdown on the supported iAP2 firmware. The installed guidance backend is chosen automatically. Use the CarPlay directions switch regardless of the navigation app. |
+| EntryNav2 | Native optical MOST HUD guidance, lane rendering, layout, color, and preview controls for the supported Linux CarPlay service layout. Opens in smartphone apps. |
+
+Working CarPlay and compatible vehicle display hardware are required. The installer selects firmware-dependent features automatically. EntryNav2 support is based on an optical MOST HUD equipped MINI; other vehicles need in-car validation.
+
+## HUD-Deck
+
+Select HUD-Deck on NBT Evo. Open My Vehicle → HUD-Deck. The compatible factory HUD is detected automatically. Use Tach1, set the shift point and rev range, and select Red light camera / speed camera to switch on alerts and choose a country. The database includes 72,547 speed, red light and average speed camera locations across 124 countries. HUD output uses a single worker and gives factory navigation priority. Supported HUD surfaces vary by cluster.

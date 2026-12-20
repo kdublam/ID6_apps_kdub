@@ -64,8 +64,12 @@ build/test-core: tests/test_core.c $(CORE) $(HEADERS) | build
 build/test-bm3: tests/test_bm3.c $(BM3) | build
 	$(CC) $(CFLAGS) -Isrc $(filter %.c,$^) -o $@
 
-test: build/boostdeck-collector build/shift-deck build/bm3-maps build/mhd-maps build/ena-gateway build/engine-codes \
+build/test-cds-fallback: tests/test_cds_fallback.cpp src/cds_fallback.h sdk/bmw_list.h | build
+	$(CXX) -std=gnu++98 -Wall -Wextra -Werror -Isrc -Isdk $< -o $@
+
+test: build/test-cds-fallback build/boostdeck-collector build/shift-deck build/bm3-maps build/mhd-maps build/ena-gateway build/engine-codes \
       build/test-core build/test-bm3
+	./build/test-cds-fallback
 	./build/test-core
 	./build/test-bm3
 	$(PYTHON) -B tests/test_transport.py
@@ -138,7 +142,7 @@ clean:
 
 # Standalone RHMI ports of the remaining ID6Apps.
 PORT_DIR = src/ports
-PORT_DEPS = $(wildcard $(PORT_DIR)/*.h $(PORT_DIR)/plugins/*.h)
+PORT_DEPS = $(wildcard $(PORT_DIR)/*.h $(PORT_DIR)/plugins/*.h) src/cds_fallback.h sdk/bmw_list.h
 PORT_CORE = $(PORT_DIR)/gauge_core.c
 PORT_LINK = $(PORT_DIR)/diag_link.c
 PORT_INCLUDES = -I$(PORT_DIR)/plugins -I$(PORT_DIR) -Isrc -Isdk

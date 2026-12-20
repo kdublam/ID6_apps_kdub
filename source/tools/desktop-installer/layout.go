@@ -46,6 +46,10 @@ func fitSize(value, width int) int {
 
 // Preview artwork uses its own pane, so it keeps its proportions on full-screen apps too.
 func fitXML(raw []byte, width int, mode layoutFit) []byte {
+	return fitXMLAt(raw, width, mode, 0, 0)
+}
+
+func fitXMLAt(raw []byte, width int, mode layoutFit, offsetX, offsetY int) []byte {
 	fit := func(data []byte, preview bool) []byte {
 		if mode == fitPreview && !preview {
 			return data
@@ -63,6 +67,10 @@ func fitXML(raw []byte, width int, mode layoutFit) []byte {
 			}
 			if preview && id == "21" {
 				after = before + (previewHeight-fitSize(previewHeight, width))/2
+			} else if !preview && id == "20" {
+				after += offsetX
+			} else if !preview && id == "21" {
+				after += offsetY
 			}
 			return fmt.Appendf(nil, "%s%s%s%d%s", parts[1], parts[2], parts[3], after, parts[5])
 		})
@@ -142,7 +150,20 @@ func resizeRGBA(src image.Image, width, height int) *image.RGBA {
 	return output
 }
 
-func fitEntryArchive(raw []byte, width int) ([]byte, error) {
+// EntryNav2's native RHMI state has a measured 1250x470 viewport on a 1280x480 panel.
+// Scale its artwork uniformly for other panel sizes, and centre the design in the
+// available state. The margins on other panels still need vehicle validation.
+func entryViewport(p panel) (width, offsetX, offsetY int) {
+	const referenceWidth, referenceHeight = 1250, 470
+	availableWidth, availableHeight := p.width-30, p.height-10
+	width = min(availableWidth*wideLayoutWidth/referenceWidth, availableHeight*wideLayoutWidth/referenceHeight)
+	offsetX = (availableWidth - fitSize(referenceWidth, width)) / 2
+	offsetY = (availableHeight - fitSize(referenceHeight, width)) / 2
+	return
+}
+
+func fitEntryArchive(raw []byte, p panel) ([]byte, error) {
+	width, offsetX, offsetY := entryViewport(p)
 	type member struct {
 		header tar.Header
 		data   []byte
@@ -166,7 +187,7 @@ func fitEntryArchive(raw []byte, width int) ([]byte, error) {
 		if strings.Contains(header.Name, "/Plugins/") {
 			switch {
 			case path.Ext(header.Name) == ".xml":
-				data = fitXML(data, width, fitControls)
+				data = fitXMLAt(data, width, fitControls, offsetX, offsetY)
 			case strings.HasSuffix(header.Name, "_ALL_Images.zip"):
 				data, err = fitImages(data, width, fitControls)
 				if err != nil {

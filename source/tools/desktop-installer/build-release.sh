@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 installer="$PWD"
-version=0.7.20
+version=0.8.0
 template="$(cd "$1" && pwd)"
 mkdir -p "$2"
 out="$(cd "$2" && pwd)"
@@ -19,7 +19,7 @@ bundle="$dist/mac/ID6Apps Installer.app"
 mkdir -p "$bundle/Contents/MacOS"
 lipo -create "$dist/mac-amd64" "$dist/mac-arm64" -output "$bundle/Contents/MacOS/ID6AppsInstaller"
 plutil -replace CFBundleShortVersionString -string "${version%%-*}" "$bundle/Contents/Info.plist"
-plutil -replace CFBundleVersion -string 53 "$bundle/Contents/Info.plist"
+plutil -replace CFBundleVersion -string 61 "$bundle/Contents/Info.plist"
 codesign --force --sign - "$bundle"
 codesign --verify --strict "$bundle"
 for arch in arm64 x86_64; do
@@ -29,11 +29,9 @@ file "$dist/windows/"*/ID6AppsInstaller.exe
 for target in mac windows; do
     cp "$installer/Installer-Quick-Start.md" "$dist/$target/README.md"
     cp "$installer/../../third-party/CalgonDD-Custom-ID6-Apps-LICENSE.txt" "$dist/$target/Licenses/"
-    cp "$installer/Licenses/Wired-CarPlay-Sources.zip" "$dist/$target/Licenses/"
     cp "$installer/Licenses/CarPlayDeck-"* "$dist/$target/Licenses/"
-    if ! find "$dist/$target" -iname '*NBT-AAD*' | grep -q .; then
-        cp "$installer/Licenses/"NBT-AAD-* "$dist/$target/Licenses/"
-    fi
+    cp "$installer/Licenses/HUDDeck-"* "$dist/$target/Licenses/"
+    cp "$installer/../../fullscreen/native/sdk/NBT-AAD-LICENSE.md" "$dist/$target/Licenses/"
 done
 (cd "$dist/mac" && ditto -c -k --sequesterRsrc . "$out/ID6Apps-Installer-v$version-macOS.zip")
 (cd "$dist/windows" && zip -q -9 -X -r "$out/ID6Apps-Installer-v$version-Windows.zip" .)

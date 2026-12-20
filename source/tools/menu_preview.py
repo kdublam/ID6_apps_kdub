@@ -49,6 +49,12 @@ def artwork(app):
                 ring(240,158,6,ACCENT,5)
                 if name=='ShiftDeck':
                     for i in range(7): line([(185+i*17,205),(195+i*17,205)],ACCENT if i<5 else GREY,5)
+        elif name=='HUDDeck':
+            line([(117,100),(363,100),(339,210),(141,210),(117,100)],GREY,4)
+            line([(155,137),(190,117),(264,117),(304,117)],WHITE,6)
+            for x in range(304,346,10): line([(x,111),(x,124)],ACCENT,4)
+            for i in range(7): line([(162+i*24,151),(178+i*24,151)],ACCENT if i<5 else GREY,5)
+            box((198,170,282,194),WHITE,3,4)
         elif name=='SportDeck':
             for r in (31,60,88): ring(240,147,r,GREY,2)
             line([(147,147),(333,147)],GREY,2); line([(240,54),(240,240)],GREY,2)

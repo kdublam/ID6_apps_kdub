@@ -90,7 +90,7 @@
   843 text '15 psi'
   844 text '20 psi'
   845 text '25 psi'
-  1880 text 'DCT temperature (experimental): Off'
+  1880 text 'DCT temperature: Off'
 == first frame (18 models changed)
   300 text '10.5 psi'
   301 text '12.5'

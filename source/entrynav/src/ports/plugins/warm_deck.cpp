@@ -1,4 +1,5 @@
 #include "plugin_factory.h"
+#include "cds_fallback.h"
 #include "diagnostic_gateway.h"
 #include "diagnostic_worker.h"
 #include "gauge_coexistence.h"
@@ -21,6 +22,7 @@ class WarmDeck : public bmw::PluginApp {
     bool visible_, stopping_;
     uint64_t opened_, retry_;
     warm_frame frame_;
+    CdsFallback cds_;
     WarmProgress progress_;
     char displayed_[5][80];
     unsigned bars_[WARM_COUNT];
@@ -45,6 +47,7 @@ class WarmDeck : public bmw::PluginApp {
     void shutdown() {
         visible_=false;
         ++generation_;
+        cds_.stop();
         stopWorker();
         if (socket_>=0) close(socket_);
         socket_=-1;
@@ -80,15 +83,16 @@ class WarmDeck : public bmw::PluginApp {
 
     void tick() {
         reap();
-        if (!visible_ || socket_<0) return;
         const uint64_t now=bd_mono_ms();
-        if (child_<=0 && now>=retry_) {
+        cds_.poll(now);
+        if (!visible_) return;
+        if (socket_>=0 && child_<=0 && now>=retry_) {
             const DiagnosticGateway gateway(gatewayFile);
             const char* args[]={worker,"--host",gateway.host(),0};
             child_=launch(args,-1);
             retry_=now+2000;
         }
-        for (unsigned i=0;i<8;++i) {
+        for (unsigned i=0;socket_>=0 && i<8;++i) {
             warm_frame candidate;
             struct sockaddr_in peer;
             socklen_t size=sizeof peer;
@@ -99,15 +103,19 @@ class WarmDeck : public bmw::PluginApp {
                 frame_=candidate;
         }
         unsigned valid=0;
+        warm_frame displayed=frame_;
         for (unsigned i=0;i<WARM_COUNT;++i) {
             char value[80]="--";
             unsigned step=0;
-            if (frame_.sample[i]>=opened_ && frame_.sample[i]<=now &&
-                now-frame_.sample[i]<WARM_STALE_MS &&
-                frame_.celsius[i]>=-48 && frame_.celsius[i]<=180) {
+            const bool diagnostic=frame_.sample[i]>=opened_ && frame_.sample[i]<=now &&
+                now-frame_.sample[i]<WARM_STALE_MS && frame_.celsius[i]>=-48 && frame_.celsius[i]<=180;
+            const CdsFallback::Signal signal=i==WARM_OIL ? CdsFallback::OIL : CdsFallback::COOLANT;
+            const bool native=!diagnostic && i!=WARM_TRANS && cds_.get(signal,displayed.celsius[i]);
+            if (native) displayed.sample[i]=cds_.stamp(signal);
+            if (diagnostic || native) {
                 valid|=1u<<i;
-                snprintf(value,sizeof value,"%.1f \260C",frame_.celsius[i]);
-                const double fraction=frame_.celsius[i]/kWarmTarget[i];
+                snprintf(value,sizeof value,"%.1f \260C",displayed.celsius[i]);
+                const double fraction=displayed.celsius[i]/kWarmTarget[i];
                 step=fraction>=1 ? 20u : fraction>0 ? static_cast<unsigned>(fraction*20+0.5) : 0u;
             }
             text(i,value);
@@ -116,7 +124,7 @@ class WarmDeck : public bmw::PluginApp {
                 bars_[i]=step;
             }
         }
-        const int eta=progress_.update(frame_,valid);
+        const int eta=progress_.update(displayed,valid);
         char status[80];
         if (!valid) strcpy(status,"Waiting for temperature readings");
         else if (valid!=(1u<<WARM_COUNT)-1) strcpy(status,"Waiting for all three temperatures");
@@ -125,7 +133,7 @@ class WarmDeck : public bmw::PluginApp {
         else snprintf(status,sizeof status,"Estimated warm-up  %d:%02d",eta/60,eta%60);
         text(3,status);
         if ((valid&1u) && eta!=0)
-            snprintf(status,sizeof status,"Warm-up guide  %u RPM",frame_.celsius[WARM_OIL]<60 ? 2500u : 3500u);
+            snprintf(status,sizeof status,"Warm-up guide  %u RPM",displayed.celsius[WARM_OIL]<60 ? 2500u : 3500u);
         else status[0]=0;
         text(4,status);
     }
@@ -151,8 +159,9 @@ public:
         show.m_exec=&Handler::execImpl<WarmDeck,&WarmDeck::visibility>;
         addHandler(100u,11u,show);
         for (unsigned i=0;i<WARM_COUNT;++i) text(i,"--");
-        text(3,socket_>=0 ? "Waiting for temperature readings" : "Telemetry unavailable");
-        if (socket_>=0) postPoll();
+        text(3,"Waiting for temperature readings");
+        cds_.start(*this,1u<<CdsFallback::TEMPERATURE,bd_mono_ms());
+        postPoll();
         return true;
     }
 
@@ -160,7 +169,7 @@ public:
         if (key!=pollKey) return PluginApp::invokeDataUpdate(key,data);
         unsigned generation;
         if (!data.readUInt32(generation)) return false;
-        if (generation==generation_ && socket_>=0) {
+        if (generation==generation_) {
             tick();
             postPoll();
         }

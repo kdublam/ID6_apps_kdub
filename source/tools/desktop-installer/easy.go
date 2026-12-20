@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -25,9 +26,9 @@ func choose(names []string) ([]plugin, error) {
 }
 
 func selectMenus(names []string, removal bool) ([]plugin, error) {
-	available := apps
+	available := append(append([]plugin(nil), apps...), fullscreenApps[0])
 	if removal {
-		available = append(append([]plugin(nil), apps...),
+		available = append(available,
 			plugin{name: "ExhaustFlap", connector: "120"})
 	}
 	var selected []plugin
@@ -47,10 +48,6 @@ func selectMenus(names []string, removal bool) ([]plugin, error) {
 	if len(selected) == 0 || len(selected) != len(names) {
 		return nil, errors.New("Choose at least one available menu.")
 	}
-	if !removal && ((seen["MhdMaps"] && seen["Bootmod3Suite"]) ||
-		(seen["MgFlasher"] && (seen["MhdMaps"] || seen["Bootmod3Suite"]))) {
-		return nil, errors.New("Choose the tuning suite that matches your car: MHD+, Bootmod3, or MG Flasher.")
-	}
 	return selected, nil
 }
 
@@ -59,8 +56,13 @@ func perform(in request) outcome {
 	if in.CheckOnly && in.Uninstall {
 		return fail(errors.New("Choose one operation at a time."))
 	}
-	if in.CarPlay && in.Projection == "" {
+	if slices.Contains(in.Apps, "CarPlayDeck") {
+		in.CarPlay = true
+		in.Apps = slices.DeleteFunc(in.Apps, func(name string) bool { return name == "CarPlayDeck" })
+	}
+	if in.CarPlay && !in.EntryNav && in.Projection == "" && len(in.Apps) == 0 {
 		in.Projection = "carplay-hud"
+		in.Fullscreen = false
 	}
 	if in.Platform == "" {
 		if in.EntryNav {
@@ -69,15 +71,18 @@ func perform(in request) outcome {
 			in.Platform = "nbt"
 		}
 	}
+	if in.CarPlay && in.Platform != "nbt" && in.Platform != "entry" {
+		return fail(errors.New("CarPlayDeck requires NBT Evo."))
+	}
 	if in.EntryNav != (in.Platform == "entry") {
 		return fail(errors.New("Choose a matching head unit and menu."))
 	}
 	if in.Projection != "" {
-		if in.EntryNav || in.Fullscreen || (in.Uninstall && in.Projection != "wired-carplay") || len(in.Apps) != 0 {
+		if in.EntryNav || in.Fullscreen || len(in.Apps) != 0 {
 			return fail(errors.New("Choose one projection option at a time."))
 		}
 		switch {
-		case in.Platform == "nbt" && (in.Projection == "carplay-hud" || in.Projection == "android-usb" || in.Projection == "wired-carplay"):
+		case in.Platform == "nbt" && in.Projection == "carplay-hud":
 		default:
 			return fail(errors.New("This projection option is unavailable for the selected head unit."))
 		}
@@ -88,59 +93,40 @@ func perform(in request) outcome {
 	var entrySelection []entryMenu
 	var err error
 	if in.EntryNav {
-		if in.CarPlay || in.Fullscreen || in.WiFi || strings.TrimSpace(in.Head) == "" || in.EntryPassword == "" ||
+		if in.Fullscreen || in.WiFi || strings.TrimSpace(in.Head) == "" || in.EntryPassword == "" ||
 			(in.DisplayResolution != "" && !manualPanel(in.DisplayResolution).supported()) {
 			return fail(errors.New("EntryNav2 needs wired ENET, the head-unit IP and its SSH password. Choose Automatic or a landscape display resolution."))
 		}
-		entrySelection, err = selectEntryMenus(in.Apps)
-		if err != nil {
-			return fail(err)
-		}
-	} else if in.Fullscreen {
-		if in.Uninstall && len(in.Apps) != 0 {
-			return fail(errors.New("Choose one operation at a time."))
-		}
-		selection = fullscreenApps
-		if in.Uninstall {
-			selection = append(append([]plugin{}, fullscreenApps...), fullscreenCompanions...)
-		}
-		if len(in.Apps) != 0 {
-			var companions []plugin
-			companions, err = choose(in.Apps)
+		if len(in.Apps) != 0 || !in.CarPlay {
+			entrySelection, err = selectEntryMenus(in.Apps)
 			if err != nil {
 				return fail(err)
 			}
-			alternateTuning := false
-			for _, app := range companions {
-				switch app.name {
-				case "Bootmod3Suite", "MgFlasher":
-					alternateTuning = true
-				case "XDriveControl", "HybridDeck", "DeckAppearance", "SportDeck", "DPFDeck":
-				default:
-					return fail(errors.New("That menu is already available in the full-screen bundle."))
-				}
-			}
-			selection = nil
-			for _, app := range fullscreenApps {
-				if app.name != "ID6FullMhdMaps" || !alternateTuning {
-					selection = append(selection, app)
-				}
-			}
-			for _, app := range companions {
-				replacement := app
-				for _, full := range fullscreenCompanions {
-					if full.name == "ID6Full"+app.name {
-						replacement = full
-						break
-					}
-				}
-				selection = append(selection, replacement)
-			}
+		}
+	} else if in.Fullscreen {
+		requested, selectErr := selectMenus(in.Apps, false)
+		if selectErr != nil {
+			return fail(selectErr)
+		}
+		if in.Uninstall {
+			selection, err = fullScreenRemoval(requested)
+		} else {
+			selection, err = fullScreenSelection(requested)
+		}
+		if err != nil {
+			return fail(err)
 		}
 	} else if in.Projection == "" {
 		selection, err = selectMenus(in.Apps, in.Uninstall)
 		if err != nil {
 			return fail(err)
+		}
+		if !in.Uninstall {
+			selection, err = fullScreenSelection(selection)
+			if err != nil {
+				return fail(err)
+			}
+			in.Fullscreen = true
 		}
 	}
 	in.normalizeAddresses()
@@ -177,9 +163,31 @@ func perform(in request) outcome {
 	}
 	if in.EntryNav {
 		runner.commandTimeout = 90 * time.Second
-		result, err := entryNav(runner, in, entrySelection, kernel)
-		if err != nil {
-			return fail(err)
+		if !strings.HasPrefix(string(kernel), "Linux ") || !strings.Contains(string(kernel), "arm") {
+			return fail(errors.New("EntryNav2 requires an ARM Linux head unit."))
+		}
+		var result outcome
+		if len(entrySelection) != 0 {
+			result, err = entryNav(runner, in, entrySelection, kernel)
+			if err != nil {
+				return fail(err)
+			}
+		}
+		if in.CarPlay {
+			message, err := entryCarPlay(runner, in.CheckOnly, in.Uninstall)
+			if err != nil {
+				return fail(fmt.Errorf("%s\n%w", result.Message, err))
+			}
+			if result.State == "" {
+				result.State = "installed"
+				if in.CheckOnly {
+					result.State = "checked"
+				}
+				if in.Uninstall {
+					result.State = "uninstalled"
+				}
+			}
+			result.Message = strings.TrimSpace(result.Message + "\n" + message)
 		}
 		return result
 	}
@@ -190,14 +198,7 @@ func perform(in request) outcome {
 			return fail(errors.New("This package requires an NBT Evo head unit running QNX 6.5 on ARM."))
 		}
 		runner.commandTimeout = 90 * time.Second
-		var message string
-		if in.Projection == "wired-carplay" {
-			message, err = performWiredCarPlay(runner, settings, in.CheckOnly, in.Uninstall)
-		} else if in.Projection == "carplay-hud" {
-			message, err = performCarPlay(runner, in.CheckOnly)
-		} else {
-			message, err = performAndroidUSB(runner, in.CheckOnly)
-		}
+		message, err := performCarPlayAction(runner, in.CheckOnly, in.Uninstall, "")
 		if err != nil {
 			return fail(err)
 		}
@@ -218,11 +219,19 @@ func perform(in request) outcome {
 			}
 			return fail(err)
 		}
-		if count == 0 {
-			return outcome{State: "uninstalled", Message: "None of the selected menus are installed."}
+		message := "None of the selected vehicle menus are installed."
+		if count > 0 {
+			message = fmt.Sprintf("Removed %d selected menus. Restart iDrive while parked. Backup on head unit: %s", count, backup)
 		}
-		return outcome{State: "uninstalled", Message: fmt.Sprintf(
-			"Removed %d selected menus. Restart iDrive while parked. Backup on head unit: %s", count, backup)}
+		if in.CarPlay {
+			runner.commandTimeout = 90 * time.Second
+			result, err := performCarPlayAction(runner, false, true, "")
+			if err != nil {
+				return fail(fmt.Errorf("%s\nCarPlayDeck: %w", message, err))
+			}
+			message += "\n" + result
+		}
+		return outcome{State: "uninstalled", Message: message}
 	}
 	result := inspect(runner, settings, checkGateway)
 	if !result.Ready {
@@ -239,7 +248,16 @@ func perform(in request) outcome {
 		if in.Fullscreen && result.pair != profiles["NBTevo_N18032I"] {
 			result.Result += " Full-screen rendering is pending validation on this firmware."
 		}
-		return outcome{State: "checked", Message: fmt.Sprintf("%s (%s). Gateway: %s. Selected connectors are available.\n%s", result.Version, result.Display, target.Gateway, result.Result)}
+		message := fmt.Sprintf("%s (%s). Gateway: %s. Selected connectors are available.\n%s", result.Version, result.Display, target.Gateway, result.Result)
+		if in.CarPlay {
+			runner.commandTimeout = 90 * time.Second
+			plan, err := performCarPlayAction(runner, true, false, "")
+			if err != nil {
+				return fail(err)
+			}
+			message += "\n" + plan
+		}
+		return outcome{State: "checked", Message: message}
 	}
 	backup, err := installReplacing(runner, target.Gateway, result.screen, false, true, selection...)
 	if err != nil {
@@ -250,12 +268,20 @@ func perform(in request) outcome {
 	}
 	message := fmt.Sprintf(
 		"Installed and verified %d menus on %s (%s). Restart iDrive while parked. Backup on head unit: %s",
-		len(selection), result.Version, result.Display, backup)
+		visibleMenuCount(selection), result.Version, result.Display, backup)
 	if !approvedFrameworkPair(result.pair) || (in.Fullscreen && result.pair != profiles["NBTevo_N18032I"]) {
-		message += "\nEarly beta: verify menu loading on this firmware while parked."
+		message += "\nVerify menu loading on this firmware while parked."
 	}
 	if result.gatewayUnavailable {
 		message += "\nThe gateway did not answer. Apps that use ENET diagnostics need a reachable gateway."
+	}
+	if in.CarPlay {
+		runner.commandTimeout = 90 * time.Second
+		carplay, err := performCarPlayAction(runner, false, false, "")
+		if err != nil {
+			return fail(fmt.Errorf("%s\nCarPlayDeck installation failed: %w", message, err))
+		}
+		message += "\n" + carplay
 	}
 	return outcome{State: "installed", Message: message}
 }

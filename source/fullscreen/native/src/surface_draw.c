@@ -9,25 +9,55 @@
 #include "launch_timer.h"
 #include "dme_descriptions.h"
 #include "deck_accent.h"
+#include "deck_theme.h"
+#include "theme_wallpapers.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 enum { logical_width = 640, logical_height = 240 };
+struct themed_canvas {
+    unsigned char *buffer;
+    int width, height, stride;
+    enum canvas_channel_order order;
+    unsigned accent_rgb;
+    unsigned theme, wallpaper;
+};
 enum { background = 0x101113, panel = 0x1c1e22,
        frame = 0x383b42,
        bright = 0xf4f8ff, muted = 0xa8b8cc, active = 0x67e4a9 };
 
-static unsigned canvas_color(struct canvas c, unsigned rgb)
+static unsigned canvas_color(struct themed_canvas c, unsigned rgb)
 {
     if (c.order == canvas_bgra)
         return ((rgb & 0xffu) << 16) | (rgb & 0xff00u) | ((rgb >> 16) & 0xffu);
     return rgb;
 }
 
-static void fill(struct canvas c, int x, int y, int w, int h, unsigned rgb)
+static unsigned blend_rgb(unsigned a, unsigned b, unsigned weight)
 {
+    unsigned red = (((a >> 16) * (255-weight)) + ((b >> 16) * weight)) / 255;
+    unsigned green = ((((a >> 8)&255) * (255-weight)) + (((b >> 8)&255) * weight)) / 255;
+    unsigned blue = (((a&255) * (255-weight)) + ((b&255) * weight)) / 255;
+    return (red << 16) | (green << 8) | blue;
+}
+
+static unsigned gauge_color(struct themed_canvas c)
+{
+    return c.theme == theme_hud ? 0xd2e1e5 : c.accent_rgb;
+}
+
+static unsigned gauge_track(struct themed_canvas c)
+{
+    return c.theme==theme_hud ? 0x26343b : frame;
+}
+
+static void fill(struct themed_canvas c, int x, int y, int w, int h, unsigned rgb)
+{
+    if (rgb==frame && c.theme==theme_hud) rgb=blend_rgb(0x111719,c.accent_rgb,130);
+    else if (rgb==frame && c.theme==theme_carplay) rgb=0x738393;
+    else if (rgb==frame && c.theme==theme_frutiger) rgb=0x55aabc;
     int left = x * c.width / logical_width, right = (x + w) * c.width / logical_width;
     int top = y * c.height / logical_height, bottom = (y + h) * c.height / logical_height;
     if (left < 0) left = 0;
@@ -51,6 +81,139 @@ static void fill(struct canvas c, int x, int y, int w, int h, unsigned rgb)
         memcpy(c.buffer+line*c.stride+left*4,row,columns*4);
 }
 
+struct wallpaper_cache {
+    const struct theme_texture *image;
+    int width, height;
+    enum canvas_channel_order order;
+    uint32_t *pixels;
+};
+
+static uint32_t mix_pixel(uint32_t a,uint32_t b,unsigned fraction)
+{
+    const uint32_t rb=(((a&0xff00ffu)*(256-fraction)+(b&0xff00ffu)*fraction)>>8)&0xff00ffu;
+    const uint32_t g=(((a&0xff00u)*(256-fraction)+(b&0xff00u)*fraction)>>8)&0xff00u;
+    return 0xff000000u|rb|g;
+}
+
+/* The renderer has one display thread. Cache the scaled base and frosted
+ * wallpaper so subsequent gauge frames only need row copies. */
+static const uint32_t *scaled_wallpaper(struct themed_canvas c,const struct theme_texture *image)
+{
+    static struct wallpaper_cache cache[2];
+    struct wallpaper_cache *entry=&cache[image->width<320];
+    if (entry->pixels && entry->image==image && entry->width==c.width && entry->height==c.height && entry->order==c.order)
+        return entry->pixels;
+    uint32_t *pixels=realloc(entry->pixels,(size_t)c.width*c.height*sizeof *pixels);
+    if (!pixels) return NULL;
+    entry->pixels=pixels;
+    uint32_t palette[256];
+    for (unsigned i=0;i<256;++i) {
+        unsigned rgb=canvas_color(c,image->palette[i]);
+        const unsigned char channels[]={rgb>>16,rgb>>8,rgb,255};
+        memcpy(&palette[i],channels,4);
+    }
+    for (int y=0;y<c.height;++y) {
+        const unsigned fy=(unsigned)y*(image->height-1)*256u/(c.height>1 ? c.height-1 : 1);
+        const unsigned y0=fy>>8,y1=y0+(y0+1<(unsigned)image->height);
+        const unsigned char *upper=image->pixels+y0*image->width,*lower=image->pixels+y1*image->width;
+        for (int x=0;x<c.width;++x) {
+            const unsigned fx=(unsigned)x*(image->width-1)*256u/(c.width>1 ? c.width-1 : 1);
+            const unsigned x0=fx>>8,x1=x0+(x0+1<(unsigned)image->width);
+            const uint32_t top=mix_pixel(palette[upper[x0]],palette[upper[x1]],fx&255u);
+            const uint32_t bottom=mix_pixel(palette[lower[x0]],palette[lower[x1]],fx&255u);
+            pixels[(size_t)y*c.width+x]=mix_pixel(top,bottom,fy&255u);
+        }
+    }
+    entry->image=image;entry->width=c.width;entry->height=c.height;entry->order=c.order;
+    return pixels;
+}
+
+/* With screen coordinates, every card shows the same wallpaper region.
+ * The thumbnail mode scales the whole image to the supplied rectangle. */
+static void texture(struct themed_canvas c, const struct theme_texture *image,
+                    int x, int y, int w, int h, bool screen_coordinates)
+{
+    int left=x*c.width/logical_width, right=(x+w)*c.width/logical_width;
+    int top=y*c.height/logical_height, bottom=(y+h)*c.height/logical_height;
+    int origin_x=screen_coordinates ? 0 : left, origin_y=screen_coordinates ? 0 : top;
+    int span_x=screen_coordinates ? c.width : right-left, span_y=screen_coordinates ? c.height : bottom-top;
+    if (left<0) left=0;
+    if (top<0) top=0;
+    if (right>c.width) right=c.width;
+    if (bottom>c.height) bottom=c.height;
+    if (left>=right || top>=bottom || span_x<=0 || span_y<=0) return;
+    if (screen_coordinates) {
+        const uint32_t *scaled=scaled_wallpaper(c,image);
+        if (scaled) {
+            for (int row=top;row<bottom;++row)
+                memcpy(c.buffer+row*c.stride+left*4,scaled+(size_t)row*c.width+left,(right-left)*4);
+            return;
+        }
+    }
+    uint32_t palette[256];
+    for (unsigned i=0;i<256;++i) {
+        unsigned rgb=canvas_color(c,image->palette[i]);
+        const unsigned char channels[]={rgb>>16,rgb>>8,rgb,255};
+        memcpy(&palette[i],channels,4);
+    }
+    int previous_y=-1;
+    for (int row=top;row<bottom;++row) {
+        unsigned char *dest=c.buffer+row*c.stride+left*4;
+        const int source_y=(row-origin_y)*image->height/span_y;
+        if (row>top && source_y==previous_y) {
+            memcpy(dest,dest-c.stride,(right-left)*4);
+            continue;
+        }
+        previous_y=source_y;
+        const unsigned char *source=image->pixels+source_y*image->width;
+        const int initial=(left-origin_x)*image->width;
+        int source_x=initial/span_x, fraction=initial%span_x;
+        const int step=image->width/span_x, remainder=image->width%span_x;
+        for (int col=left;col<right;++col,dest+=4) {
+            uint32_t pixel=palette[source[source_x]];
+            memcpy(dest,&pixel,4);
+            source_x+=step;
+            fraction+=remainder;
+            if (fraction>=span_x) { fraction-=span_x; ++source_x; }
+        }
+    }
+}
+
+static const int glass_inset[] = {5,3,2,1,1,0};
+static void glass_outline(struct themed_canvas c,int x,int y,int w,int h,unsigned color)
+{
+    if (h<12 || w<12) { fill(c,x,y,w,h,color); return; }
+    for (int row=0;row<6;++row) {
+        int inset=glass_inset[row];
+        fill(c,x+inset,y+row,w-2*inset,1,color);
+        fill(c,x+inset,y+h-1-row,w-2*inset,1,color);
+    }
+    fill(c,x,y+6,w,h-12,color);
+}
+static void rounded_texture(struct themed_canvas c,const struct theme_texture *image,int x,int y,int w,int h)
+{
+    if (h<12 || w<12) { texture(c,image,x,y,w,h,true); return; }
+    for (int row=0;row<6;++row) {
+        int inset=glass_inset[row];
+        texture(c,image,x+inset,y+row,w-2*inset,1,true);
+        texture(c,image,x+inset,y+h-1-row,w-2*inset,1,true);
+    }
+    texture(c,image,x,y+6,w,h-12,true);
+}
+
+static void theme_background(struct themed_canvas c)
+{
+    if (c.theme==theme_carplay) {
+        texture(c,&theme_wallpapers[c.wallpaper],0,0,logical_width,logical_height,true);
+    } else if (c.theme==theme_frutiger) {
+        texture(c,&frutiger_texture,0,0,logical_width,logical_height,true);
+    } else if (c.theme==theme_hud) {
+        fill(c,0,0,logical_width,logical_height,0x080e11);
+        for (int x=20;x<logical_width;x+=20) fill(c,x,35,1,205,0x0d171d);
+        for (int y=40;y<logical_height;y+=20) fill(c,0,y,logical_width,1,0x0d171d);
+    } else fill(c,0,0,logical_width,logical_height,background);
+}
+
 static const struct library_glyph *glyph_for(int size, unsigned char ch)
 {
     if (ch == 176) ch = 127;
@@ -58,7 +221,7 @@ static const struct library_glyph *glyph_for(int size, unsigned char ch)
     return (size >= 21 ? glyph_64 : glyph_24) + ch - 32;
 }
 
-static int artwork_height(struct canvas c)
+static int artwork_height(struct themed_canvas c)
 {
     const int proportional_height = c.width * logical_height / logical_width;
     return proportional_height < c.height ? proportional_height : c.height;
@@ -83,11 +246,14 @@ static unsigned sample_ink(const unsigned char *top, const unsigned char *bottom
     return (a*(256-fraction_y) + b*fraction_y + 32768) >> 16;
 }
 
-static void text(struct canvas c, int x, int y, const char *label, unsigned color, int size)
+static void text(struct themed_canvas c, int x, int y, const char *label, unsigned color, int size)
 {
     const int basis = size >= 21 ? 64 : 24;
     const int rows = size >= 21 ? 72 : 29;
     const unsigned char *ink = size >= 21 ? ink_64 : ink_24;
+    if (c.theme==theme_frutiger && color==muted) color=0xe7faff;
+    if (c.theme==theme_hud && (color==bright || color==muted))
+        color=color==bright ? c.accent_rgb : blend_rgb(c.accent_rgb,0x889398,100);
     color = canvas_color(c, color);
     const unsigned channels[] = {color >> 16, (color >> 8) & 255, color & 255};
     int offset = x*basis;
@@ -124,12 +290,12 @@ static void text(struct canvas c, int x, int y, const char *label, unsigned colo
     }
 }
 
-static void center(struct canvas c, int x, int y, const char *label, unsigned color, int size)
+static void center(struct themed_canvas c, int x, int y, const char *label, unsigned color, int size)
 {
     text(c,x-word_width(label,size)/2,y,label,color,size);
 }
 
-static void rounded(struct canvas c, int x, int y, int w, int h, unsigned color)
+static void rounded(struct themed_canvas c, int x, int y, int w, int h, unsigned color)
 {
     fill(c,x+3,y,w-6,1,color);
     fill(c,x+1,y+1,w-2,2,color);
@@ -146,9 +312,37 @@ static unsigned focus_background(unsigned rgb)
     return (r << 16) | (g << 8) | b;
 }
 
-static void card(struct canvas c, int x, int y, int w, int h, bool selected)
+static void card(struct themed_canvas c, int x, int y, int w, int h, bool selected)
 {
     const int edge=selected ? 2 : 1;
+    if (c.theme==theme_carplay) {
+        glass_outline(c,x,y,w,h,selected ? c.accent_rgb : 0x97a5b4);
+        rounded_texture(c,&theme_wallpapers_glass[c.wallpaper],x+edge,y+edge,w-2*edge,h-2*edge);
+        fill(c,x+7,y+2,w-14,1,0xcbd4df);
+        return;
+    }
+    if (c.theme==theme_frutiger) {
+        rounded(c,x,y,w,h,selected ? c.accent_rgb : 0x8ad7df);
+        rounded(c,x+edge,y+edge,w-2*edge,h-2*edge,0x145f76);
+        for (int row=4;row<h-4;++row) {
+            unsigned tint=blend_rgb(row<h/2 ? 0x398cb0 : 0x126279,
+                                    row<h/2 ? 0x66bdce : 0x084455,
+                                    (unsigned)(row<h/2 ? h/2-row : row-h/2)*255/(h/2));
+            fill(c,x+3,y+row,w-6,1,tint);
+        }
+        fill(c,x+6,y+2,w-12,1,0xd4faff);
+        return;
+    }
+    if (c.theme==theme_hud) {
+        const unsigned outline=selected ? c.accent_rgb : blend_rgb(0x132128,c.accent_rgb,150);
+        fill(c,x,y,w,h,selected ? 0x122027 : 0x0a1419);
+        fill(c,x,y,w,1,outline); fill(c,x,y+h-1,w,1,outline);
+        fill(c,x,y,1,h,outline); fill(c,x+w-1,y,1,h,outline);
+        const int corner=w<60 ? 5 : 10;
+        fill(c,x,y,corner,2,c.accent_rgb); fill(c,x+w-corner,y+h-2,corner,2,c.accent_rgb);
+        fill(c,x,y,2,corner,c.accent_rgb); fill(c,x+w-2,y+h-corner,2,corner,c.accent_rgb);
+        return;
+    }
     rounded(c,x,y,w,h,selected ? c.accent_rgb : frame);
     rounded(c,x+edge,y+edge,w-2*edge,h-2*edge,selected ? focus_background(c.accent_rgb) : panel);
 }
@@ -158,14 +352,14 @@ static const char *value(const struct surface_state *s, unsigned i)
     return s->values[i][0] ? s->values[i] : "--";
 }
 
-static void metric(struct canvas c, int x, int y, int w, const char *label, const char *reading, int size)
+static void metric(struct themed_canvas c, int x, int y, int w, const char *label, const char *reading, int size)
 {
     card(c,x,y,w,53,false);
     text(c,x+10,y+5,label,muted,13);
     text(c,x+10,y+22,reading,bright,size);
 }
 
-static void button(struct canvas c, int x, int y, int w, int h, const char *label, bool selected)
+static void button(struct themed_canvas c, int x, int y, int w, int h, const char *label, bool selected)
 {
     card(c,x,y,w,h,selected);
     if (selected) fill(c,x+5,y+6,2,h-12,c.accent_rgb);
@@ -173,7 +367,7 @@ static void button(struct canvas c, int x, int y, int w, int h, const char *labe
 }
 
 #define COUNT(array) (sizeof(array)/sizeof(*(array)))
-static void buttons(struct canvas c, const struct feature_button *items, unsigned count, unsigned selection)
+static void buttons(struct themed_canvas c, const struct feature_button *items, unsigned count, unsigned selection)
 {
     for (unsigned i=0; i<count; ++i) {
         const struct feature_button *b = &items[i];
@@ -181,14 +375,18 @@ static void buttons(struct canvas c, const struct feature_button *items, unsigne
     }
 }
 
-static void titlebar(struct canvas c, const char *title)
+static void titlebar(struct themed_canvas c, const char *title)
 {
+    if (c.theme==theme_carplay)
+        texture(c,&theme_wallpapers_glass[c.wallpaper],0,0,logical_width,34,true);
+    else if (c.theme==theme_frutiger)
+        for (int y=0;y<34;++y) fill(c,0,y,logical_width,1,blend_rgb(0x195d8b,0x073d52,y*255/34));
     fill(c,0,34,logical_width,1,frame);
     fill(c,14,9,3,17,c.accent_rgb);
     text(c,24,3,title,bright,25);
 }
 
-static void draw_wordmark(struct canvas c, const unsigned char *rgba, int source_width, int source_height)
+static void draw_wordmark(struct themed_canvas c, const unsigned char *rgba, int source_width, int source_height)
 {
     const int logo_width=source_width/2, logo_height=source_height/2;
     const int left=(616-logo_width)*c.width/logical_width;
@@ -211,7 +409,7 @@ static void draw_wordmark(struct canvas c, const unsigned char *rgba, int source
     }
 }
 
-static void map_card(struct canvas c, int x, int y, int width, int height, unsigned label,
+static void map_card(struct themed_canvas c, int x, int y, int width, int height, unsigned label,
                      const char *tag, bool focused)
 {
     card(c,x,y,width,height,focused);
@@ -222,7 +420,7 @@ static void map_card(struct canvas c, int x, int y, int width, int height, unsig
     center(c,x+width/2,y+46,tag,focused ? bright : muted,15);
 }
 
-static void draw_xdrive(struct canvas c, const struct surface_state *s, const struct companion_page *p)
+static void draw_xdrive(struct themed_canvas c, const struct surface_state *s, const struct companion_page *p)
 {
     card(c,24,49,272,130,false);
     text(c,38,59,"Transfer case",muted,15);
@@ -240,7 +438,7 @@ static void draw_xdrive(struct canvas c, const struct surface_state *s, const st
         text(c,24,212,s->status,bright,word_width(s->status,16)<592 ? 16 : 13);
 }
 
-static void radar_ring(struct canvas c, int cx, int cy, int radius)
+static void radar_ring(struct themed_canvas c, int cx, int cy, int radius)
 {
     for (int y=0,x=radius,error=1-radius; y<=x; ++y) {
         const int offsets[8][2]={{x,y},{y,x},{-y,x},{-x,y},{-x,-y},{-y,-x},{y,-x},{x,-y}};
@@ -250,7 +448,7 @@ static void radar_ring(struct canvas c, int cx, int cy, int radius)
     }
 }
 
-static void draw_sport_companion(struct canvas c, const struct surface_state *s, const struct companion_page *p)
+static void draw_sport_companion(struct themed_canvas c, const struct surface_state *s, const struct companion_page *p)
 {
     static const char *const labels[]={"Power","Torque","Engine","Oil temp","Boost","Oil pressure","Coolant"};
     static const unsigned readings[]={0,1,4,5,6,7,8};
@@ -268,7 +466,7 @@ static void draw_sport_companion(struct canvas c, const struct surface_state *s,
         int x=(int)s->road_lane-1000, y=(int)s->road_altitude-1000;
         int limit=abs(x)>abs(y)?abs(x):abs(y);
         if (limit<150) limit=150;
-        rounded(c,cx+x*radius/limit-3,cy-y*radius/limit-3,7,7,c.accent_rgb);
+        rounded(c,cx+x*radius/limit-3,cy-y*radius/limit-3,7,7,gauge_color(c));
     }
     center(c,cx,144,s->status,muted,13);
     for (unsigned i=0;i<p->count;++i) {
@@ -277,7 +475,7 @@ static void draw_sport_companion(struct canvas c, const struct surface_state *s,
     }
 }
 
-static void draw_dpf_companion(struct canvas c, const struct surface_state *s, const struct companion_page *p)
+static void draw_dpf_companion(struct themed_canvas c, const struct surface_state *s, const struct companion_page *p)
 {
     static const char *const labels[]={"Differential press.","Inlet pressure","Outlet pressure",
                                       "Inlet temperature","Outlet temperature","Coolant"};
@@ -291,7 +489,7 @@ static void draw_dpf_companion(struct canvas c, const struct surface_state *s, c
     }
 }
 
-static void draw_appearance_palette(struct canvas c, const struct surface_state *s,
+static void draw_appearance_palette(struct themed_canvas c, const struct surface_state *s,
                                     const struct companion_page *page)
 {
     for (unsigned i=0;i<page->count && i<COUNT(id6_accent_presets);++i) {
@@ -304,12 +502,62 @@ static void draw_appearance_palette(struct canvas c, const struct surface_state 
     if (s->status[0]) text(c,32,208,s->status,muted,15);
 }
 
-static void draw_companion(struct canvas c, const struct surface_state *state)
+static void draw_theme_options(struct themed_canvas c,const struct surface_state *s,
+                               const struct companion_page *page)
+{
+    for (unsigned i=0;i<page->count && i<theme_count;++i) {
+        const int x=24+296*(i%2), y=45+78*(i/2);
+        const bool focused=s->selection==companion_buttons[page->first+i].select;
+        card(c,x,y,286,72,focused);
+        const int ax=x+8, ay=y+7;
+        if (i==theme_carplay) texture(c,&theme_wallpapers[c.wallpaper],ax,ay,100,58,false);
+        else if (i==theme_frutiger) texture(c,&frutiger_texture,ax,ay,100,58,false);
+        else fill(c,ax,ay,100,58,i==theme_hud ? 0x071218 : background);
+        for (int n=0;n<2;++n) {
+            const int px=ax+7+n*45, py=ay+12;
+            const unsigned face=i==theme_carplay ? 0x536473 : i==theme_frutiger ? 0x287eaa : i==theme_hud ? 0x142327 : panel;
+            const unsigned edge=i==theme_hud ? c.accent_rgb : i==theme_frutiger ? 0x97e2e9 : 0x87939e;
+            if (i==theme_hud) {
+                fill(c,px,py,41,34,edge); fill(c,px+1,py+1,39,32,face);
+            } else {
+                rounded(c,px,py,41,34,edge); rounded(c,px+1,py+1,39,32,face);
+            }
+            fill(c,px+5,py+24,31,2,i==theme_hud ? 0xd2e1e5 : c.accent_rgb);
+            center(c,px+20,py+6,n ? "92" : "12",i==theme_hud ? c.accent_rgb : bright,12);
+        }
+        text(c,x+119,y+12,id6_theme_names[i],bright,19);
+        if (c.theme==i) text(c,x+119,y+37,"Selected",active,13);
+        else if (i==theme_carplay) text(c,x+119,y+37,"Choose background",muted,13);
+    }
+    if (s->status[0]) text(c,24,211,s->status,bright,14);
+}
+
+static void draw_wallpaper_options(struct themed_canvas c,const struct surface_state *s,
+                                   const struct companion_page *page)
+{
+    for (unsigned i=0;i<page->count && i<theme_wallpaper_count;++i) {
+        const int x=20+100*(i%6), y=39+54*(i/6);
+        const bool focused=s->selection==companion_buttons[page->first+i].select;
+        const bool selected=c.theme==theme_carplay && c.wallpaper==i;
+        rounded(c,x,y,94,50,focused ? c.accent_rgb : selected ? bright : 0x60717f);
+        texture(c,&theme_wallpapers[i],x+2,y+2,90,32,false);
+        fill(c,x+2,y+34,90,14,0x151e29);
+        center(c,x+47,y+34,id6_wallpaper_names[i],bright,word_width(id6_wallpaper_names[i],11)>88 ? 9 : 11);
+        if (selected) fill(c,x+3,y+3,5,5,active);
+    }
+    if (s->status[0]) text(c,20,209,s->status,bright,14);
+}
+
+static void draw_companion(struct themed_canvas c, const struct surface_state *state)
 {
     const struct companion_page *page=companion_lookup(state->page,state->launch_mode);
     if (!page) return;
     titlebar(c,page->title);
-    if (state->page==surface_appearance && page->id!=100) { draw_appearance_palette(c,state,page); return; }
+    if (state->page==surface_appearance) {
+        if (page->id==101 || page->id==102) { draw_appearance_palette(c,state,page); return; }
+        if (page->id==103) { draw_theme_options(c,state,page); return; }
+        if (page->id==104) { draw_wallpaper_options(c,state,page); return; }
+    }
     if (state->page==surface_xdrive) { draw_xdrive(c,state,page); return; }
     if (page->id==100 && state->page==surface_sport) { draw_sport_companion(c,state,page); return; }
     if (page->id==100 && state->page==surface_dpf) { draw_dpf_companion(c,state,page); return; }
@@ -344,6 +592,19 @@ static void draw_companion(struct canvas c, const struct surface_state *state)
             button(c,x,123+25*(index/columns),width,control_height,control->label,
                    state->selection==control->select);
         }
+    } else if (state->page==surface_hud) {
+        for (unsigned i=0;i<page->count;++i) {
+            const struct companion_button *control=&companion_buttons[page->first+i];
+            const bool focused=control->select==state->selection;
+            const int x=24,y=47+25*i;
+            card(c,x,y,592,22,focused);
+            if (focused) fill(c,x+5,y+5,2,12,c.accent_rgb);
+            text(c,x+12,y+3,control->label,bright,15);
+            if (control->model>=50 && control->model<=65) {
+                const bool enabled=(state->lamps & (1u << (control->model-50)))!=0;
+                text(c,x+540,y+4,enabled ? "ON" : "OFF",enabled ? c.accent_rgb : muted,12);
+            }
+        }
     } else {
         enum { per_screen=12 };
         unsigned first=0;
@@ -366,13 +627,15 @@ static void draw_companion(struct canvas c, const struct surface_state *state)
             text(c,575,207,counter,muted,12);
         }
     }
-    if (page->hint[0])
+    if (state->page==surface_hud && state->values[0][0])
+        text(c,24,201,state->values[0],muted,13);
+    else if (page->hint[0])
         text(c,24,201,page->hint,muted,word_width(page->hint,13)>540 ? 11 : 13);
     if (state->status[0])
         text(c,24,218,state->status,bright,word_width(state->status,14)>590 ? 11 : 14);
 }
 
-static void hub(struct canvas c, const struct surface_state *s)
+static void hub(struct themed_canvas c, const struct surface_state *s)
 {
     const bool system = s->page == surface_system;
     titlebar(c,"ID6 App Updates");
@@ -383,7 +646,7 @@ static void hub(struct canvas c, const struct surface_state *s)
     if (s->page >= surface_update_confirm) {
         bool install = s->page == surface_install_confirm;
         text(c,121,47,install ? "Install new apps" : "Update installed apps",bright,24);
-        text(c,121,87,install ? "Add compatible missing apps to My Vehicle." :
+        text(c,121,87,install ? "Add full-screen apps from the USB package." :
                                 "Refresh matching apps already on this iDrive.",muted,17);
         button(c,121,124,225,34,"Confirm",true);
         text(c,121,180,s->status[0] ? s->status : "Press Back to return to Updates.",bright,16);
@@ -393,7 +656,7 @@ static void hub(struct canvas c, const struct surface_state *s)
         text(c,121,45,"USB packages",bright,23);
         buttons(c,usb_controls,COUNT(usb_controls),s->selection);
         text(c,131,113,"Refresh apps already installed.",muted,13);
-        text(c,380,113,"Add supported apps to My Vehicle.",muted,13);
+        text(c,380,113,"Add full-screen apps.",muted,13);
         fill(c,121,151,495,1,frame);
         text(c,121,158,s->status[0] ? s->status : "Use ID6Apps.update at the root of the USB drive.",bright,16);
         return;
@@ -411,7 +674,7 @@ unsigned surface_tach(const struct surface_state *s)
     return end != s->values[1] && rpm >= 0 && rpm <= 20000 ? (unsigned)rpm+1 : 0;
 }
 
-static void tachometer(struct canvas c, unsigned rpm, int y, int height, bool marks)
+static void tachometer(struct themed_canvas c, unsigned rpm, int y, int height, bool marks)
 {
     for (int i=0; i<40; ++i) {
         int x=25+i*14, h=height-8+i/4;
@@ -430,7 +693,7 @@ static void tachometer(struct canvas c, unsigned rpm, int y, int height, bool ma
     }
 }
 
-static void draw_shift(struct canvas c, const struct surface_state *s)
+static void draw_shift(struct themed_canvas c, const struct surface_state *s)
 {
     unsigned sample = surface_tach(s);
     unsigned visual = sample && s->tach_visual ? s->tach_visual : sample;
@@ -439,7 +702,7 @@ static void draw_shift(struct canvas c, const struct surface_state *s)
     for (int i=0; i<12; ++i) {
         unsigned trigger = target - (11u-i)*200u;
         unsigned color = i>8 ? 0xff4b50 : i>5 ? 0xffb34a : active;
-        fill(c,138+31*i,51,24,6,sample && sample-1 >= trigger ? color : frame);
+        fill(c,138+31*i,51,24,6,sample && sample-1 >= trigger ? color : gauge_track(c));
     }
     tachometer(c,rpm,140,39,true);
     char digits[16] = "--";
@@ -459,7 +722,7 @@ static const char *const boost_names[][2] = {
 #undef SIGNAL
 };
 
-static void dial(struct canvas c, int cx, int cy, unsigned level, unsigned color)
+static void dial(struct themed_canvas c, int cx, int cy, unsigned level, unsigned color)
 {
     /* Use device pixels so the sweep stays round on both wide and compact displays. */
     int radius = 24 * artwork_height(c) / logical_height;
@@ -491,9 +754,9 @@ static void dial(struct canvas c, int cx, int cy, unsigned level, unsigned color
     }
 }
 
-static void draw_boost(struct canvas c, const struct surface_state *s)
+static void draw_boost(struct themed_canvas c, const struct surface_state *s)
 {
-    const unsigned color=c.accent_rgb;
+    const unsigned color=gauge_color(c);
     button(c,442,5,83,24,"Settings",s->selection==214);
     for (unsigned i=0;i<9;++i) {
         bool column=i==8;
@@ -513,14 +776,14 @@ static void draw_boost(struct canvas c, const struct surface_state *s)
         } else {
             text(c,x+9,y+5,label,muted,17);
             if (column) {
-                rounded(c,x+28,y+29,22,95,frame);
+                rounded(c,x+28,y+29,22,95,gauge_track(c));
                 int height=(int)(95*level/1000);
                 if (height>=6) rounded(c,x+28,y+124-height,22,height,color);
                 else if (height) fill(c,x+28,y+124-height,22,height,color);
                 center(c,x+w/2,y+126,value(s,i),bright,22);
             } else {
                 text(c,x+9,y+25,value(s,i),bright,24);
-                rounded(c,x+9,y+58,w-18,6,frame);
+                rounded(c,x+9,y+58,w-18,6,gauge_track(c));
                 int width=(int)((w-18)*level/1000);
                 if (width>=6) rounded(c,x+9,y+58,width,6,color);
                 else if (width) fill(c,x+9,y+58,width,6,color);
@@ -529,7 +792,7 @@ static void draw_boost(struct canvas c, const struct surface_state *s)
     }
 }
 
-static void draw_warm(struct canvas c, const struct surface_state *s)
+static void draw_warm(struct themed_canvas c, const struct surface_state *s)
 {
     static const char *const names[] = {"Engine oil","Coolant","Transmission"};
     bool complete=true, valid=true;
@@ -546,9 +809,9 @@ static void draw_warm(struct canvas c, const struct surface_state *s)
         const bool reached=known && shown>=warm_display_temperature(target,s->warm_fahrenheit);
         valid=valid && known;
         complete=complete && reached;
-        rounded(c,x+14,122,163,6,frame);
+        rounded(c,x+14,122,163,6,gauge_track(c));
         int width=known && temp>0 ? reached ? 163 : (int)(163*temp/target) : 0;
-        if (width>=6) rounded(c,x+14,122,width,6,reached ? active : c.accent_rgb);
+        if (width>=6) rounded(c,x+14,122,width,6,reached ? active : gauge_color(c));
         char label[24];
         snprintf(label,sizeof label,"Target %.0f %c",warm_display_temperature(target,s->warm_fahrenheit),
                  s->warm_fahrenheit ? 'F' : 'C');
@@ -560,7 +823,7 @@ static void draw_warm(struct canvas c, const struct surface_state *s)
          complete ? active : bright,19);
 }
 
-static void segment(struct canvas c, int x1, int y1, int x2, int y2, unsigned tint)
+static void segment(struct themed_canvas c, int x1, int y1, int x2, int y2, unsigned tint)
 {
     int dx=abs(x2-x1), dy=abs(y2-y1), steps=dx>dy ? dx : dy;
     if (!steps) return;
@@ -568,7 +831,7 @@ static void segment(struct canvas c, int x1, int y1, int x2, int y2, unsigned ti
         fill(c,x1+(x2-x1)*i/steps,y1+(y2-y1)*i/steps,2,2,tint);
 }
 
-static void draw_beamer(struct canvas c, const struct surface_state *s)
+static void draw_beamer(struct themed_canvas c, const struct surface_state *s)
 {
     static const int body[][2]={{0,50},{7,36},{23,29},{44,10},{130,10},{151,29},{166,36},{172,50},{166,64},{7,64},{0,50}};
     for (unsigned i=0;i<2;++i) {
@@ -593,7 +856,7 @@ static void draw_beamer(struct canvas c, const struct surface_state *s)
     buttons(c,beamer_controls,COUNT(beamer_controls),s->selection);
 }
 
-static void draw_road(struct canvas c, const struct surface_state *state)
+static void draw_road(struct themed_canvas c, const struct surface_state *state)
 {
     const bool playing=road_jet_has_input(state->road_mode);
     if (!playing && !state->road_has_scene) {
@@ -631,7 +894,7 @@ static void draw_road(struct canvas c, const struct surface_state *state)
     int altitude = state->road_altitude <= 1000 ? (int)state->road_altitude : 1000;
     int x = 320 + (lane-2)*103, y = 183 - altitude*73/1000;
     fill(c,x-13,192,26,4,0x171422);
-    fill(c,x-20,y+5,40,5,c.accent_rgb);
+    fill(c,x-20,y+5,40,5,gauge_color(c));
     fill(c,x-9,y-5,18,15,0xb8dbff);
     fill(c,x-5,y-9,10,7,bright);
     fill(c,x-5,y+10,10,4,0xff946b);
@@ -641,9 +904,9 @@ static void draw_road(struct canvas c, const struct surface_state *state)
     }
 }
 
-void surface_draw(struct canvas c, const struct surface_state *s)
+static void draw_surface(struct themed_canvas c, const struct surface_state *s)
 {
-    fill(c,0,0,logical_width,logical_height,background);
+    theme_background(c);
     if (companion_surface_page(s->page)) { draw_companion(c,s); return; }
     if (s->page >= surface_hidden) return;
     if (s->page >= surface_home) { hub(c,s); return; }
@@ -703,7 +966,8 @@ void surface_draw(struct canvas c, const struct surface_state *s)
         static const char *const labels[]={"Live speed","Previous 1","Previous 2","Previous 3"};
         for (unsigned i=0;i<4;++i) {
             int x=39+i*142;
-            rounded(c,x,148,134,43,0x1a222d);
+            if (c.theme==theme_default) rounded(c,x,148,134,43,0x1a222d);
+            else card(c,x,148,134,43,false);
             center(c,x+67,150,labels[i],muted,13);
             center(c,x+67,166,value(s,i ? i+1 : 0),bright,20);
         }
@@ -713,4 +977,17 @@ void surface_draw(struct canvas c, const struct surface_state *s)
     default: break;
     }
     if (s->status[0]) text(c,26,211,s->status,muted,13);
+}
+
+void surface_draw_themed(struct canvas canvas, const struct surface_state *state, unsigned theme, unsigned wallpaper)
+{
+    struct themed_canvas c = {canvas.buffer,canvas.width,canvas.height,canvas.stride,canvas.order,canvas.accent_rgb,
+                              theme < theme_count ? theme : theme_default,
+                              wallpaper < theme_wallpaper_count ? wallpaper : 0};
+    draw_surface(c,state);
+}
+
+void surface_draw(struct canvas canvas, const struct surface_state *state)
+{
+    surface_draw_themed(canvas,state,theme_default,0);
 }

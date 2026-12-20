@@ -1,5 +1,7 @@
 #include "plugin_factory.h"
 #include "deck_accent.h"
+#include "deck_theme.h"
+#include "gauge_preferences.h"
 #include "../appearance/mtools_spawn.h"
 #ifdef ID6_COMPANION
 #include "companion_surface.h"
@@ -16,6 +18,7 @@ const unsigned kTick = 0x4445434bu;
 const unsigned kWeatherStatus = 50;
 const unsigned kFactoryStatus = 51;
 const unsigned kAppStatus = 52;
+const unsigned kThemeStatus = 53;
 const unsigned kHealthy = 0x44454348u;
 
 }
@@ -136,6 +139,37 @@ class DeckAppearance : public bmw::PluginApp {
         return true;
     }
 
+    void showTheme(const deck_theme_settings& settings) {
+        char status[96];
+        if (settings.theme == theme_carplay)
+            snprintf(status,sizeof status,"%s - %s",id6_theme_names[settings.theme],id6_wallpaper_names[settings.wallpaper]);
+        else snprintf(status,sizeof status,"Selected: %s",id6_theme_names[settings.theme]);
+        displayStatus(kThemeStatus,status);
+    }
+
+    bool setTheme(unsigned theme, unsigned wallpaper) {
+        const unsigned char data[] = {'T', 1, static_cast<unsigned char>(theme), static_cast<unsigned char>(wallpaper)};
+        if (savePersistentBytes(ID6_THEME_FILE,data,sizeof data)) {
+            const deck_theme_settings settings = {theme,wallpaper};
+            showTheme(settings);
+        } else displayStatus(kThemeStatus,"Theme preference could not be saved");
+        return true;
+    }
+
+    template<unsigned Theme> bool selectTheme(const bmw::Parcel&) {
+        return setTheme(Theme,id6_read_theme(ID6_THEME_FILE).wallpaper);
+    }
+    template<unsigned Wallpaper> bool selectWallpaper(const bmw::Parcel&) {
+        return setTheme(theme_carplay,Wallpaper);
+    }
+    template<unsigned Wallpaper> void addWallpaper() {
+        typedef bmw::Delegate<bool,const bmw::Parcel&> Action;
+        Action action;
+        action.m_obj=this;
+        action.m_exec=&Action::execImpl<DeckAppearance,&DeckAppearance::selectWallpaper<Wallpaper> >;
+        addHandler(120u+Wallpaper,action);
+    }
+
     void restartStatus(const char* text) {
         displayStatus(50u, text);
         displayStatus(kFactoryStatus, text);
@@ -210,6 +244,31 @@ public:
         addHandler(76u, action);
         action.m_exec = &Action::execImpl<DeckAppearance, &DeckAppearance::restart>;
         addHandler(47u, action);
+        action.m_exec=&Action::execImpl<DeckAppearance,&DeckAppearance::selectTheme<theme_default> >;
+        addHandler(110u,action);
+        action.m_exec=&Action::execImpl<DeckAppearance,&DeckAppearance::selectTheme<theme_frutiger> >;
+        addHandler(111u,action);
+        action.m_exec=&Action::execImpl<DeckAppearance,&DeckAppearance::selectTheme<theme_hud> >;
+        addHandler(112u,action);
+        addWallpaper<0>();
+        addWallpaper<1>();
+        addWallpaper<2>();
+        addWallpaper<3>();
+        addWallpaper<4>();
+        addWallpaper<5>();
+        addWallpaper<6>();
+        addWallpaper<7>();
+        addWallpaper<8>();
+        addWallpaper<9>();
+        addWallpaper<10>();
+        addWallpaper<11>();
+        addWallpaper<12>();
+        addWallpaper<13>();
+        addWallpaper<14>();
+        addWallpaper<15>();
+        addWallpaper<16>();
+        addWallpaper<17>();
+        showTheme(id6_read_theme(ID6_THEME_FILE));
         if (access("/var/opt/hmi/data/ID5/DeckAppearance-accent/probation", F_OK) == 0) {
             accent("--started", 0, true);
             postCheck(kHealthy, 60000u);
@@ -251,7 +310,8 @@ public:
         }
         if (restart_ > 0 && mtools_reap(restart_, &code)) {
             restart_ = -1;
-            restartStatus("iDrive did not restart");
+            restartStatus(code==0 ? "Restart requested" : code==33 ?
+                          "Factory restart command unavailable" : "iDrive restart request failed");
         }
         if (weather_ > 0 || accent_ > 0 || restart_ > 0) schedule();
         return true;

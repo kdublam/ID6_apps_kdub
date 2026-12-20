@@ -396,6 +396,20 @@ class DriveAppsTest(unittest.TestCase):
         result = self.run_worker("xdrive-control", ["--drive-mode", "0"], [identified], targets=["29"])
         self.assertEqual(result, "Mode changes are unavailable for this DSC.\n")
 
+    def test_dsc10_reports_lmv1480_status(self):
+        identified = ("22f150", ["62f1500f1bd0"])
+        for qualifier, mode in (("20", "AWD"), ("28", "RWD")):
+            result = self.run_worker("xdrive-control", ["--status", "0"],
+                [identified, ("22f150", ["62f1500f1480"]),
+                 ("224002", ["62400209c4" + qualifier + "0f"])],
+                targets=["29", "19", "19"])
+            self.assertEqual(result, "Read-only profile. Transfer case reports " + mode + ".\n")
+        result = self.run_worker("xdrive-control", ["--status", "0"],
+            [identified, ("22f150", ["62f1500f2180"])], targets=["29", "19"])
+        self.assertIn("Transfer case 0F2180 detected", result)
+        result = self.run_worker("xdrive-control", ["--drive-mode", "0"], [identified], targets=["29"])
+        self.assertEqual(result, "Mode changes are unavailable for this DSC.\n")
+
     def test_xdrive_request_for_current_mode_stops_before_park_reads_or_write(self):
         result = self.run_worker("xdrive-control", ["--drive-mode", "0"], [
             ("22f150", ["62f1500f1860"]), ("22dbe1", ["62dbe100"]),

@@ -1,0 +1,2332 @@
+<?xml version='1.0' encoding='utf-8'?>
+<pluginApps>
+  <pluginApp applicationType="VehicleInformation" applicationWeight="209" text="HUD-Deck">
+    <entryButton id="1" action="10">
+      <properties>
+        <property id="23" value="2" />
+      </properties>
+    </entryButton>
+    <actions>
+      <hmiAction id="10" target="100" />
+      <raAction id="21" />
+      <raAction id="22" />
+      <hmiAction id="180" target="110" />
+      <hmiAction id="181" target="111" />
+      <hmiAction id="183" target="185" />
+      <hmiAction id="28" target="103" />
+      <raAction id="201" />
+      <hmiAction id="24" target="101" />
+      <hmiAction id="29" target="102" />
+      <raAction id="340" />
+      <raAction id="300" />
+      <raAction id="301" />
+      <raAction id="302" />
+      <raAction id="303" />
+      <raAction id="304" />
+      <hmiAction id="501" target="104" />
+      <raAction id="305" />
+      <raAction id="306" />
+      <raAction id="307" />
+      <raAction id="308" />
+      <raAction id="309" />
+      <hmiAction id="502" target="107" />
+      <raAction id="310" />
+      <raAction id="311" />
+      <raAction id="312" />
+      <raAction id="313" />
+      <raAction id="314" />
+      <hmiAction id="503" target="113" />
+      <raAction id="315" />
+      <raAction id="316" />
+      <raAction id="319" />
+      <raAction id="317" />
+      <raAction id="320" />
+      <hmiAction id="504" target="114" />
+      <raAction id="321" />
+      <raAction id="318" />
+      <raAction id="322" />
+      <raAction id="330" />
+      <raAction id="331" />
+      <raAction id="332" />
+      <raAction id="333" />
+      <raAction id="334" />
+      <raAction id="25" />
+      <raAction id="26" />
+      <hmiAction id="27" target="105" />
+      <hmiAction id="186" target="106" />
+      <raAction id="41" />
+      <raAction id="42" />
+      <raAction id="43" />
+      <hmiAction id="600" target="2000" />
+      <hmiAction id="601" target="2001" />
+      <hmiAction id="602" target="2002" />
+      <hmiAction id="603" target="2003" />
+      <hmiAction id="604" target="2004" />
+      <hmiAction id="700" target="108" />
+      <hmiAction id="605" target="2005" />
+      <hmiAction id="606" target="2006" />
+      <hmiAction id="607" target="2007" />
+      <hmiAction id="608" target="2008" />
+      <hmiAction id="609" target="2009" />
+      <hmiAction id="701" target="109" />
+      <hmiAction id="610" target="2010" />
+      <hmiAction id="611" target="2011" />
+      <hmiAction id="612" target="2012" />
+      <hmiAction id="613" target="2013" />
+      <hmiAction id="614" target="2014" />
+      <hmiAction id="702" target="115" />
+      <hmiAction id="615" target="2015" />
+      <hmiAction id="616" target="2016" />
+      <hmiAction id="617" target="2017" />
+      <hmiAction id="618" target="2018" />
+      <hmiAction id="619" target="2019" />
+      <hmiAction id="703" target="116" />
+      <hmiAction id="620" target="2020" />
+      <raAction id="26716" />
+      <raAction id="27498" />
+      <raAction id="26708" />
+      <raAction id="26719" />
+      <raAction id="26722" />
+      <raAction id="26717" />
+      <raAction id="26725" />
+      <raAction id="26724" />
+      <raAction id="26730" />
+      <raAction id="26968" />
+      <raAction id="26964" />
+      <raAction id="26985" />
+      <raAction id="26965" />
+      <raAction id="26975" />
+      <raAction id="26961" />
+      <raAction id="26983" />
+      <raAction id="26978" />
+      <raAction id="26974" />
+      <raAction id="26967" />
+      <raAction id="29272" />
+      <raAction id="27217" />
+      <raAction id="27228" />
+      <raAction id="27230" />
+      <raAction id="27231" />
+      <raAction id="27234" />
+      <raAction id="28514" />
+      <raAction id="27237" />
+      <raAction id="27241" />
+      <raAction id="27242" />
+      <raAction id="27225" />
+      <raAction id="27483" />
+      <raAction id="27731" />
+      <raAction id="27735" />
+      <raAction id="31334" />
+      <raAction id="27733" />
+      <raAction id="27994" />
+      <raAction id="27993" />
+      <raAction id="28002" />
+      <raAction id="28245" />
+      <raAction id="27477" />
+      <raAction id="28258" />
+      <raAction id="28260" />
+      <raAction id="28507" />
+      <raAction id="28517" />
+      <raAction id="28771" />
+      <raAction id="28766" />
+      <raAction id="28756" />
+      <raAction id="28770" />
+      <raAction id="28769" />
+      <raAction id="28757" />
+      <raAction id="28764" />
+      <raAction id="28772" />
+      <raAction id="29024" />
+      <raAction id="29023" />
+      <raAction id="29290" />
+      <raAction id="29269" />
+      <raAction id="29287" />
+      <raAction id="29271" />
+      <raAction id="29542" />
+      <raAction id="29522" />
+      <raAction id="29529" />
+      <raAction id="29540" />
+      <raAction id="29541" />
+      <raAction id="29791" />
+      <raAction id="29801" />
+      <raAction id="29796" />
+      <raAction id="29797" />
+      <raAction id="29800" />
+      <raAction id="29780" />
+      <raAction id="29779" />
+      <raAction id="29790" />
+      <raAction id="29781" />
+      <raAction id="29777" />
+      <raAction id="29789" />
+      <raAction id="30033" />
+      <raAction id="30048" />
+      <raAction id="30044" />
+      <raAction id="30058" />
+      <raAction id="29787" />
+      <raAction id="30047" />
+      <raAction id="30301" />
+      <raAction id="30555" />
+      <raAction id="30563" />
+      <raAction id="30545" />
+      <raAction id="30551" />
+      <raAction id="30569" />
+      <raAction id="30549" />
+      <raAction id="30552" />
+      <raAction id="30556" />
+      <raAction id="30564" />
+      <raAction id="30801" />
+      <raAction id="31071" />
+      <raAction id="31077" />
+      <raAction id="31079" />
+      <raAction id="31313" />
+      <raAction id="31326" />
+      <raAction id="31075" />
+      <raAction id="31319" />
+      <raAction id="31323" />
+      <raAction id="31321" />
+      <raAction id="33105" />
+      <raAction id="29282" />
+      <raAction id="27747" />
+      <raAction id="29531" />
+      <raAction id="31317" />
+      <raAction id="27224" />
+      <raAction id="31337" />
+      <raAction id="31591" />
+      <raAction id="31578" />
+      <raAction id="31594" />
+      <raAction id="31576" />
+      <raAction id="31588" />
+      <raAction id="31582" />
+      <raAction id="31581" />
+      <raAction id="31586" />
+      <raAction id="31831" />
+      <raAction id="31825" />
+      <raAction id="26709" />
+      <raAction id="28242" />
+      <raAction id="31843" />
+      <raAction id="31849" />
+      <raAction id="31850" />
+      <raAction id="32085" />
+      <raAction id="32094" />
+      <hmiAction id="182" target="100" />
+      <raAction id="9000" />
+      <raAction id="9001" />
+      <raAction id="9002" />
+      <raAction id="9003" />
+      <raAction id="9004" />
+      <raAction id="9005" />
+      <raAction id="9006" />
+      <raAction id="9007" />
+      <raAction id="9008" />
+      <raAction id="9009" />
+      <raAction id="9010" />
+      <raAction id="9011" />
+      <raAction id="9012" />
+      <raAction id="9013" />
+      <raAction id="9014" />
+      <raAction id="9015" />
+      <raAction id="9016" />
+      <raAction id="9017" />
+      <raAction id="9018" />
+      <raAction id="9019" />
+      <raAction id="9020" />
+      <raAction id="9021" />
+      <raAction id="9022" />
+      <raAction id="9023" />
+      <raAction id="9024" />
+      <raAction id="9025" />
+      <raAction id="9026" />
+      <raAction id="9027" />
+      <raAction id="9028" />
+      <raAction id="9029" />
+      <raAction id="9030" />
+      <raAction id="9031" />
+      <raAction id="9032" />
+      <raAction id="9033" />
+      <raAction id="9034" />
+      <raAction id="9035" />
+      <raAction id="9036" />
+      <raAction id="9037" />
+      <raAction id="9038" />
+      <raAction id="9039" />
+      <raAction id="9040" />
+      <raAction id="9041" />
+      <raAction id="9042" />
+      <raAction id="9043" />
+      <raAction id="9044" />
+      <raAction id="9045" />
+      <raAction id="9046" />
+      <raAction id="9047" />
+      <raAction id="9048" />
+      <raAction id="9049" />
+      <raAction id="9050" />
+      <raAction id="9051" />
+      <raAction id="9052" />
+      <raAction id="9053" />
+      <raAction id="9054" />
+      <raAction id="9055" />
+      <raAction id="9056" />
+      <raAction id="9057" />
+      <raAction id="9058" />
+      <raAction id="9059" />
+      <raAction id="9060" />
+      <raAction id="9061" />
+      <raAction id="9062" />
+      <raAction id="9063" />
+      <raAction id="9064" />
+      <raAction id="9065" />
+      <raAction id="9066" />
+      <raAction id="9067" />
+      <raAction id="9068" />
+      <raAction id="9069" />
+      <raAction id="9070" />
+      <raAction id="9071" />
+      <raAction id="9072" />
+      <raAction id="9073" />
+      <raAction id="9074" />
+      <raAction id="9075" />
+      <raAction id="9076" />
+      <raAction id="9077" />
+      <raAction id="9078" />
+      <raAction id="9079" />
+      <raAction id="9080" />
+      <raAction id="9081" />
+      <raAction id="9082" />
+      <raAction id="9083" />
+      <raAction id="9084" />
+      <raAction id="9085" />
+      <raAction id="9086" />
+      <raAction id="9087" />
+      <raAction id="9088" />
+      <raAction id="9089" />
+      <raAction id="9090" />
+      <raAction id="9091" />
+      <raAction id="9092" />
+      <raAction id="9093" />
+      <raAction id="9094" />
+      <raAction id="9095" />
+      <raAction id="9096" />
+      <raAction id="9097" />
+      <raAction id="9098" />
+      <raAction id="9099" />
+      <raAction id="9100" />
+      <raAction id="9101" />
+      <raAction id="9102" />
+      <raAction id="9103" />
+      <raAction id="9104" />
+      <raAction id="9105" />
+      <raAction id="9106" />
+      <raAction id="9107" />
+      <raAction id="9108" />
+      <raAction id="9109" />
+      <raAction id="9110" />
+      <raAction id="9111" />
+      <raAction id="9112" />
+      <raAction id="9113" />
+      <raAction id="9114" />
+      <raAction id="9115" />
+      <raAction id="9116" />
+      <raAction id="9117" />
+      <raAction id="9118" />
+      <raAction id="9119" />
+      <raAction id="9120" />
+      <raAction id="9121" />
+      <raAction id="9122" />
+      <raAction id="9123" />
+      <raAction id="9124" />
+      <raAction id="9125" />
+      <raAction id="9126" />
+      <raAction id="9127" />
+      <raAction id="9128" />
+      <raAction id="9129" />
+      <raAction id="9130" />
+      <raAction id="9131" />
+      <raAction id="9132" />
+      <raAction id="9133" />
+      <raAction id="9134" />
+      <raAction id="9135" />
+      <raAction id="9136" />
+      <raAction id="9137" />
+      <raAction id="9138" />
+      <raAction id="9139" />
+      <raAction id="9140" />
+      <raAction id="9141" />
+      <raAction id="9142" />
+      <raAction id="9143" />
+      <raAction id="9144" />
+      <raAction id="9145" />
+      <raAction id="9146" />
+      <raAction id="9147" />
+      <raAction id="9148" />
+      <raAction id="9149" />
+      <raAction id="9150" />
+      <raAction id="9151" />
+      <raAction id="9152" />
+      <raAction id="9153" />
+      <raAction id="9154" />
+      <raAction id="9155" />
+      <raAction id="9156" />
+      <raAction id="9157" />
+      <raAction id="9158" />
+      <raAction id="9159" />
+      <raAction id="9160" />
+      <raAction id="9161" />
+      <raAction id="9162" />
+      <raAction id="9163" />
+      <raAction id="9164" />
+      <raAction id="9165" />
+      <raAction id="9166" />
+      <raAction id="9167" />
+      <raAction id="9168" />
+      <raAction id="9169" />
+      <raAction id="9170" />
+      <raAction id="9171" />
+      <raAction id="9172" />
+      <raAction id="9173" />
+      <raAction id="9174" />
+      <raAction id="9175" />
+      <raAction id="9176" />
+      <raAction id="9177" />
+      <raAction id="9178" />
+      <raAction id="9179" />
+      <raAction id="9180" />
+      <raAction id="9181" />
+      <raAction id="9182" />
+      <raAction id="9183" />
+      <raAction id="9184" />
+      <raAction id="9185" />
+      <raAction id="9186" />
+      <raAction id="9187" />
+      <raAction id="9188" />
+      <raAction id="9189" />
+      <raAction id="9190" />
+      <raAction id="9191" />
+      <raAction id="9192" />
+      <raAction id="9193" />
+      <raAction id="9194" />
+      <raAction id="9195" />
+      <raAction id="9196" />
+      <raAction id="9197" />
+      <raAction id="9198" />
+    </actions>
+    <models>
+      <raDataModel id="50" modelType="Richtext" />
+      <raDataModel id="54" modelType="Richtext" />
+      <raDataModel id="57" modelType="Richtext" />
+      <raDataModel id="58" modelType="Richtext" />
+      <raDataModel id="59" modelType="Richtext" />
+      <raDataModel id="60" modelType="Richtext" />
+      <raDataModel id="61" modelType="Richtext" />
+      <raDataModel id="62" modelType="Richtext" />
+      <raBoolModel id="51" />
+      <raBoolModel id="52" />
+      <raBoolModel id="55" />
+      <raBoolModel id="56" />
+      <raBoolModel id="63" />
+    </models>
+    <hmiStates>
+      <hmiState id="100" text="HUD-Deck">
+        <components>
+          <label id="1001" model="50">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1002" text="Show HUD" action="21" selectAction="9000">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1003" text="Always show HUD" action="22" selectAction="9001">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1004" text="HUD style" action="180" selectAction="9002">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1005" text="Rev bar settings" action="181" selectAction="9003">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1006" text="Red light camera / speed camera" action="183" selectAction="9004">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1007" text="App information" action="28" selectAction="9005">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="110" text="HUD style" parentId="100">
+        <components>
+          <label id="1008" model="61">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1009" text="Tach1" action="201" selectAction="9006">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="111" text="Rev bar settings" parentId="100">
+        <components>
+          <label id="1010" model="54">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1011" text="Shift point" action="24" selectAction="9007">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1012" text="Rev range" action="29" selectAction="9008">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1013" text="Shift indicator" action="340" selectAction="9009">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="101" text="Shift point" parentId="111">
+        <components>
+          <label id="1014" model="54">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1015" text="2,000 RPM" action="300" selectAction="9010">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1016" text="2,250 RPM" action="301" selectAction="9011">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1017" text="2,500 RPM" action="302" selectAction="9012">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1018" text="2,750 RPM" action="303" selectAction="9013">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1019" text="3,000 RPM" action="304" selectAction="9014">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1020" text="More shift points" action="501" selectAction="9015">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="104" text="Shift point" parentId="101">
+        <components>
+          <label id="1021" model="54">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1022" text="3,250 RPM" action="305" selectAction="9016">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1023" text="3,500 RPM" action="306" selectAction="9017">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1024" text="3,750 RPM" action="307" selectAction="9018">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1025" text="4,000 RPM" action="308" selectAction="9019">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1026" text="4,250 RPM" action="309" selectAction="9020">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1027" text="More shift points" action="502" selectAction="9021">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="107" text="Shift point" parentId="104">
+        <components>
+          <label id="1028" model="54">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1029" text="4,500 RPM" action="310" selectAction="9022">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1030" text="4,750 RPM" action="311" selectAction="9023">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1031" text="5,000 RPM" action="312" selectAction="9024">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1032" text="5,250 RPM" action="313" selectAction="9025">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1033" text="5,500 RPM" action="314" selectAction="9026">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1034" text="More shift points" action="503" selectAction="9027">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="113" text="Shift point" parentId="107">
+        <components>
+          <label id="1035" model="54">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1036" text="5,750 RPM" action="315" selectAction="9028">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1037" text="6,000 RPM" action="316" selectAction="9029">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1038" text="6,200 RPM" action="319" selectAction="9030">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1039" text="6,250 RPM" action="317" selectAction="9031">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1040" text="6,300 RPM" action="320" selectAction="9032">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1041" text="More shift points" action="504" selectAction="9033">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="114" text="Shift point" parentId="113">
+        <components>
+          <label id="1042" model="54">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1043" text="6,400 RPM" action="321" selectAction="9034">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1044" text="6,500 RPM" action="318" selectAction="9035">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1045" text="6,600 RPM" action="322" selectAction="9036">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="102" text="Rev range" parentId="111">
+        <components>
+          <label id="1046" model="62">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1047" text="4,000 RPM" action="330" selectAction="9037">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1048" text="5,000 RPM" action="331" selectAction="9038">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1049" text="6,000 RPM" action="332" selectAction="9039">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1050" text="7,000 RPM" action="333" selectAction="9040">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1051" text="8,000 RPM" action="334" selectAction="9041">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="185" text="Red light camera / speed camera" parentId="100">
+        <components>
+          <button id="1052" text="Red light camera / speed camera warnings" action="25" selectAction="9042">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1053" text="Orange camera warning" action="26" selectAction="9043">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1054" text="Warning distance" action="27" selectAction="9044">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <label id="1055" model="60">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1056" text="Select country" action="186" selectAction="9045">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <label id="1057" model="59">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="414" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+        </components>
+      </hmiState>
+      <hmiState id="105" text="Warning distance" parentId="185">
+        <components>
+          <label id="1058" model="57">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1059" text="300 metres" action="41" selectAction="9046">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1060" text="500 metres" action="42" selectAction="9047">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1061" text="800 metres" action="43" selectAction="9048">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="106" text="Select country" parentId="185">
+        <components>
+          <button id="1062" text="Albania - Armenia" action="600" selectAction="9049">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1063" text="Australia - Belarus" action="601" selectAction="9050">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1064" text="Belgium - Brunei" action="602" selectAction="9051">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1065" text="Bulgaria - Colombia" action="603" selectAction="9052">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1066" text="Costa Rica - Côte d’Ivoire" action="604" selectAction="9053">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1067" text="More countries" action="700" selectAction="9054">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="108" text="Select country" parentId="106">
+        <components>
+          <button id="1068" text="Denmark - Fiji" action="605" selectAction="9055">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1069" text="Finland - Guatemala" action="606" selectAction="9056">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1070" text="Hong Kong - Iran" action="607" selectAction="9057">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1071" text="Iraq - Jordan" action="608" selectAction="9058">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1072" text="Kazakhstan - Lebanon" action="609" selectAction="9059">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1073" text="More countries" action="701" selectAction="9060">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="109" text="Select country" parentId="108">
+        <components>
+          <button id="1074" text="Liechtenstein - Malta" action="610" selectAction="9061">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1075" text="Mauritius - Montenegro" action="611" selectAction="9062">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1076" text="Morocco - New Zealand" action="612" selectAction="9063">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1077" text="North Macedonia - Panama" action="613" selectAction="9064">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1078" text="Papua New Guinea - Portugal" action="614" selectAction="9065">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1079" text="More countries" action="702" selectAction="9066">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="115" text="Select country" parentId="109">
+        <components>
+          <button id="1080" text="Qatar - Senegal" action="615" selectAction="9067">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1081" text="Serbia - South Korea" action="616" selectAction="9068">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1082" text="Spain - Taiwan" action="617" selectAction="9069">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1083" text="Tajikistan - Turkmenistan" action="618" selectAction="9070">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1084" text="Türkiye - United States" action="619" selectAction="9071">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1085" text="More countries" action="703" selectAction="9072">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="116" text="Select country" parentId="115">
+        <components>
+          <button id="1086" text="Uruguay - Vietnam" action="620" selectAction="9073">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2000" text="Select country" parentId="106">
+        <components>
+          <button id="1087" text="Albania" action="26716" selectAction="9074">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1088" text="Algeria" action="27498" selectAction="9075">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1089" text="Andorra" action="26708" selectAction="9076">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1090" text="Angola" action="26719" selectAction="9077">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1091" text="Argentina" action="26722" selectAction="9078">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1092" text="Armenia" action="26717" selectAction="9079">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2001" text="Select country" parentId="106">
+        <components>
+          <button id="1093" text="Australia" action="26725" selectAction="9080">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1094" text="Austria" action="26724" selectAction="9081">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1095" text="Azerbaijan" action="26730" selectAction="9082">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1096" text="Bahrain" action="26968" selectAction="9083">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1097" text="Bangladesh" action="26964" selectAction="9084">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1098" text="Belarus" action="26985" selectAction="9085">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2002" text="Select country" parentId="106">
+        <components>
+          <button id="1099" text="Belgium" action="26965" selectAction="9086">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1100" text="Bolivia" action="26975" selectAction="9087">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1101" text="Bosnia &amp; Herzegovina" action="26961" selectAction="9088">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1102" text="Botswana" action="26983" selectAction="9089">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1103" text="Brazil" action="26978" selectAction="9090">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1104" text="Brunei" action="26974" selectAction="9091">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2003" text="Select country" parentId="106">
+        <components>
+          <button id="1105" text="Bulgaria" action="26967" selectAction="9092">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1106" text="Cambodia" action="29272" selectAction="9093">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1107" text="Canada" action="27217" selectAction="9094">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1108" text="Chile" action="27228" selectAction="9095">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1109" text="China mainland" action="27230" selectAction="9096">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1110" text="Colombia" action="27231" selectAction="9097">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2004" text="Select country" parentId="106">
+        <components>
+          <button id="1111" text="Costa Rica" action="27234" selectAction="9098">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1112" text="Croatia" action="28514" selectAction="9099">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1113" text="Cuba" action="27237" selectAction="9100">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1114" text="Cyprus" action="27241" selectAction="9101">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1115" text="Czechia" action="27242" selectAction="9102">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1116" text="Côte d’Ivoire" action="27225" selectAction="9103">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2005" text="Select country" parentId="108">
+        <components>
+          <button id="1117" text="Denmark" action="27483" selectAction="9104">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1118" text="Ecuador" action="27731" selectAction="9105">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1119" text="Egypt" action="27735" selectAction="9106">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1120" text="El Salvador" action="31334" selectAction="9107">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1121" text="Estonia" action="27733" selectAction="9108">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1122" text="Fiji" action="27994" selectAction="9109">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2006" text="Select country" parentId="108">
+        <components>
+          <button id="1123" text="Finland" action="27993" selectAction="9110">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1124" text="France" action="28002" selectAction="9111">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1125" text="Georgia" action="28245" selectAction="9112">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1126" text="Germany" action="27477" selectAction="9113">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1127" text="Greece" action="28258" selectAction="9114">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1128" text="Guatemala" action="28260" selectAction="9115">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2007" text="Select country" parentId="108">
+        <components>
+          <button id="1129" text="Hong Kong" action="28507" selectAction="9116">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1130" text="Hungary" action="28517" selectAction="9117">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1131" text="Iceland" action="28771" selectAction="9118">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1132" text="India" action="28766" selectAction="9119">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1133" text="Indonesia" action="28756" selectAction="9120">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1134" text="Iran" action="28770" selectAction="9121">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2008" text="Select country" parentId="108">
+        <components>
+          <button id="1135" text="Iraq" action="28769" selectAction="9122">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1136" text="Ireland" action="28757" selectAction="9123">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1137" text="Israel" action="28764" selectAction="9124">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1138" text="Italy" action="28772" selectAction="9125">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1139" text="Japan" action="29024" selectAction="9126">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1140" text="Jordan" action="29023" selectAction="9127">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2009" text="Select country" parentId="108">
+        <components>
+          <button id="1141" text="Kazakhstan" action="29290" selectAction="9128">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1142" text="Kenya" action="29269" selectAction="9129">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1143" text="Kuwait" action="29287" selectAction="9130">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1144" text="Kyrgyzstan" action="29271" selectAction="9131">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1145" text="Latvia" action="29542" selectAction="9132">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1146" text="Lebanon" action="29522" selectAction="9133">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2010" text="Select country" parentId="109">
+        <components>
+          <button id="1147" text="Liechtenstein" action="29529" selectAction="9134">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1148" text="Lithuania" action="29540" selectAction="9135">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1149" text="Luxembourg" action="29541" selectAction="9136">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1150" text="Macao" action="29791" selectAction="9137">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1151" text="Malaysia" action="29801" selectAction="9138">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1152" text="Malta" action="29796" selectAction="9139">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2011" text="Select country" parentId="109">
+        <components>
+          <button id="1153" text="Mauritius" action="29797" selectAction="9140">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1154" text="Mexico" action="29800" selectAction="9141">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1155" text="Moldova" action="29780" selectAction="9142">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1156" text="Monaco" action="29779" selectAction="9143">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1157" text="Mongolia" action="29790" selectAction="9144">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1158" text="Montenegro" action="29781" selectAction="9145">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2012" text="Select country" parentId="109">
+        <components>
+          <button id="1159" text="Morocco" action="29777" selectAction="9146">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1160" text="Myanmar (Burma)" action="29789" selectAction="9147">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1161" text="Namibia" action="30033" selectAction="9148">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1162" text="Nepal" action="30048" selectAction="9149">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1163" text="Netherlands" action="30044" selectAction="9150">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1164" text="New Zealand" action="30058" selectAction="9151">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2013" text="Select country" parentId="109">
+        <components>
+          <button id="1165" text="North Macedonia" action="29787" selectAction="9152">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1166" text="Norway" action="30047" selectAction="9153">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1167" text="Oman" action="30301" selectAction="9154">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1168" text="Pakistan" action="30555" selectAction="9155">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1169" text="Palestinian Territories" action="30563" selectAction="9156">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1170" text="Panama" action="30545" selectAction="9157">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2014" text="Select country" parentId="109">
+        <components>
+          <button id="1171" text="Papua New Guinea" action="30551" selectAction="9158">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1172" text="Paraguay" action="30569" selectAction="9159">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1173" text="Peru" action="30549" selectAction="9160">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1174" text="Philippines" action="30552" selectAction="9161">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1175" text="Poland" action="30556" selectAction="9162">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1176" text="Portugal" action="30564" selectAction="9163">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2015" text="Select country" parentId="115">
+        <components>
+          <button id="1177" text="Qatar" action="30801" selectAction="9164">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1178" text="Romania" action="31071" selectAction="9165">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1179" text="Russia" action="31077" selectAction="9166">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1180" text="Rwanda" action="31079" selectAction="9167">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1181" text="Saudi Arabia" action="31313" selectAction="9168">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1182" text="Senegal" action="31326" selectAction="9169">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2016" text="Select country" parentId="115">
+        <components>
+          <button id="1183" text="Serbia" action="31075" selectAction="9170">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1184" text="Singapore" action="31319" selectAction="9171">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1185" text="Slovakia" action="31323" selectAction="9172">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1186" text="Slovenia" action="31321" selectAction="9173">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1187" text="South Africa" action="33105" selectAction="9174">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1188" text="South Korea" action="29282" selectAction="9175">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2017" text="Select country" parentId="115">
+        <components>
+          <button id="1189" text="Spain" action="27747" selectAction="9176">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1190" text="Sri Lanka" action="29531" selectAction="9177">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1191" text="Sweden" action="31317" selectAction="9178">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1192" text="Switzerland" action="27224" selectAction="9179">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1193" text="Syria" action="31337" selectAction="9180">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1194" text="Taiwan" action="31591" selectAction="9181">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2018" text="Select country" parentId="115">
+        <components>
+          <button id="1195" text="Tajikistan" action="31578" selectAction="9182">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1196" text="Tanzania" action="31594" selectAction="9183">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1197" text="Thailand" action="31576" selectAction="9184">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1198" text="Trinidad &amp; Tobago" action="31588" selectAction="9185">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1199" text="Tunisia" action="31582" selectAction="9186">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1200" text="Turkmenistan" action="31581" selectAction="9187">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2019" text="Select country" parentId="115">
+        <components>
+          <button id="1201" text="Türkiye" action="31586" selectAction="9188">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1202" text="Uganda" action="31831" selectAction="9189">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1203" text="Ukraine" action="31825" selectAction="9190">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1204" text="United Arab Emirates" action="26709" selectAction="9191">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1205" text="United Kingdom" action="28242" selectAction="9192">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="294" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1206" text="United States" action="31843" selectAction="9193">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="344" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="2020" text="Select country" parentId="116">
+        <components>
+          <button id="1207" text="Uruguay" action="31849" selectAction="9194">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1208" text="Uzbekistan" action="31850" selectAction="9195">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="144" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1209" text="Venezuela" action="32085" selectAction="9196">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="194" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+          <button id="1210" text="Vietnam" action="32094" selectAction="9197">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="244" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="103" text="HUD-Deck information" parentId="100">
+        <components>
+          <label id="1211" model="58">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="394" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <label id="1212" model="59">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="414" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <label id="1213" text="Camera coverage depends on the selected country.">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="434" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <label id="1214" text="Your factory HUD is detected automatically.">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="454" />
+              <property id="9" value="1184" />
+              <property id="10" value="18" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </label>
+          <button id="1215" text="Back" action="182" selectAction="9198">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="94" />
+              <property id="9" value="1184" />
+              <property id="10" value="44" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+    </hmiStates>
+  </pluginApp>
+</pluginApps>
